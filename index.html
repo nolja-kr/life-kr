@@ -3282,7 +3282,7 @@ var EVENTS = [
    r:'작은 가게를 열었다. 첫 달 매출이 82만 원이었다. 계산기를 두드리다가 웃었다. 웃을 수밖에 없었다.'}
  ]},
 
-{id:'t_first_salary', ageMin:23, ageMax:30, weight:14, cond:function(s){ return isEmployee(s) && !s.flags.firstPay; },
+{id:'t_first_salary', ageMin:18, ageMax:30, weight:14, cond:function(s){ return isEmployee(s) && !s.flags.firstPay; },
  text:'첫 월급 218만 원. 통장에 찍힌 숫자를 다섯 번 봤다.',
  choices:[
   {label:'부모님께 드린다', e:{money:130,rel:8,happy:5}, flags:{firstPay:1}, r:'20만 원을 드렸다. 어머니가 봉투를 안 받으려고 했다. 결국 받으시고 그 돈으로 반찬을 사셨다.'},
@@ -3332,7 +3332,7 @@ var EVENTS = [
  text:'로또 5등 5000원. 세상이 잠깐 나를 주목했다.', e:{money:1,happy:3}},
 
 {id:'t_burnout', ageMin:26, ageMax:33, weight:8, cond:function(s){ return isEmployee(s); },
- text:'3년 차. 퇴근하고 싶은 게 아니라 일어나고 싶지 않았다. 아침에 신발을 신다가 10분을 앉아 있었다.',
+ text:'요즘은 퇴근하고 싶은 게 아니라 일어나고 싶지 않았다. 아침에 신발을 신다가 10분을 앉아 있었다.',
  choices:[
   {label:'그냥 버틴다', e:{health:-7,happy:-6,money:200}, r:'1년을 더 버텼다. 성과급이 나왔다. 그 돈으로 병원에 갔다.'},
   {label:'한 달 쉰다', e:{money:-250,health:6,happy:8}, r:'휴직계를 냈다. 한 달 동안 아무것도 안 했다. 첫 주는 불안했고 둘째 주부터 살았다.'},
