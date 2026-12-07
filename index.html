@@ -108,6 +108,7 @@ body[data-amb="dark"] .amb::after{opacity:1;background:radial-gradient(120% 90% 
 }
 .hero picture{display:block;width:100%;height:100%}
 .hero img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
+.hero video{display:block;width:100%;height:100%;object-fit:cover;object-position:center;background:#2A2118}
 .hero::before{
   content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
   background:linear-gradient(180deg,
@@ -515,10 +516,11 @@ hr.hair{border:none;border-top:1px solid var(--line);margin:20px 0}
 
   <section id="s-start" class="screen on" aria-label="시작 화면">
     <div class="hero">
-      <picture>
-        <source srcset="./hero.webp" type="image/webp">
-        <img src="./hero.png" alt="인생 한 판 일러스트" width="960" height="1440" fetchpriority="high" decoding="async">
-      </picture>
+      <video class="hero-motion" autoplay loop muted playsinline preload="metadata"
+             poster="./hero.webp" aria-label="인생 한 판 일러스트 (머리카락이 바람에 흔들리는 표지)" tabindex="-1">
+        <source src="./hero-motion.webm" type="video/webm">
+        <source src="./hero-motion.mp4" type="video/mp4">
+      </video>
       <p class="hero-kicker">한국 인생 시뮬레이터</p>
       <div class="hero-cap">
         <h1>인생 한 판</h1>
@@ -726,6 +728,17 @@ var JOBS = {
   none:    {title:'무직', inc:0}
 };
 
+/* 회사 서사(승진·부장·정년·희망퇴직·회식·헤드헌터·첫 월급)는 사원·공무원·교사·생산직·간호사에게만.
+   가게 사장·프리랜서·무직에게는 자영업 서사(t_rich, t_job 등)로 간다. */
+var EMPLOYEE_JOBS = {'대기업 사원':1,'중소기업 사원':1,'공무원':1,'교사':1,'생산직 사원':1,'간호사':1};
+function isEmployee(s){
+  if(!s || !s.job || !(s.job.inc > 0)) return false;
+  return !!EMPLOYEE_JOBS[s.job.title];
+}
+function isCorp(s){
+  return !!s && !!s.job && (s.job.title === '대기업 사원' || s.job.title === '중소기업 사원');
+}
+
 var FILLER = {
   a0:[
     '낮잠을 두 번 잤다. 그게 하루의 전부였다. 지금 생각하면 최고의 하루였다.',
@@ -835,7 +848,7 @@ var FILLER = {
     '적금이 만기됐다. 이자가 40만 원이었다. 5년이었다.',
     '동창회 사진을 보다가 내 얼굴을 두 번 찾았다.',
     '회사 계단을 오르다가 한 번 쉬었다. 아무도 못 봤다.',
-    '와이셔츠 목이 닳았다. 새로 사기 아까워서 안쪽을 접었다.',
+    '셔츠 목이 닳았다. 새로 사기 아까워서 안쪽을 접었다.',
     '새벽에 라디오를 들었다. 진행자가 나보다 어렸다.',
     '명함을 받았다. 직함이 길어서 어디에 넣을지 몰랐다.'
   ],
@@ -844,7 +857,7 @@ var FILLER = {
     '아파트 게시판을 읽는 게 취미가 됐다.',
     '비 오는 날은 나가지 않는다. 핑계가 생겼다.',
     '장바구니를 들고 시장에 갔다. 값이 다 올랐다.',
-    '동네 아이가 나를 “할아버지”라고 부른다. 아니라고 하기엔 나이가 맞다.',
+    '동네 아이가 나를 “{{G:할아버지|할머니}}”라고 부른다. 아니라고 하기엔 나이가 맞다.',
     '전화가 오면 먼저 이름을 확인한다. 요즘은 모르는 번호가 대부분이다.',
     '약통에 요일이 적혀 있다. 세 번째 칸을 자주 헷갈린다.',
     '버스에서 자리가 나면 앉는다. 서 있는 게 부끄러워졌다.',
@@ -938,7 +951,7 @@ function avShade(c,amt){
   for(i=0;i<3;i++){ s+=('0'+avCl(Math.round(p[i]+amt),0,255).toString(16)).slice(-2); }
   return s;
 }
-function avBand(age){ return age<=3?'baby':age<=13?'kid':age<=19?'teen':age<=39?'young':age<=59?'mid':'old'; }
+function avBand(age){ return age<=3?'baby':age<=12?'kid':age<=19?'teen':age<=39?'young':age<=59?'mid':'old'; }
 function avBody(b){
   var o={}, i, k;
   b=b||{};
@@ -949,8 +962,9 @@ function avTags(b, age, f){
   var t=avBody(b), out=[], add=function(i,l,hot){ out.push({i:i,l:l,hot:!!hot}); };
   f=f||{};
   if(f.milWar) add('🎖️','참전 용사',1);
+  else if(f.mil) add('🪖','군 복무',1);
   if(age<=3) add('🍼','배냇저고리');
-  else if(age<=13) add('🎒','책가방');
+  else if(age<=12) add('🎒','책가방');
   else if(age<=19) add('🎓','교복');
   if(t.tough>=6) add('🕶️','거친 포스',1);
   else if(t.muscle>=6) add('💪','근육',1);
@@ -970,25 +984,32 @@ function portraitBody(body, money){
   if((money||0) >= 25000) b.rich = Math.max(b.rich, 7);
   return b;
 }
-/* 성별·나이대·외형 축으로 일러스트 키를 고른다. 같은 나이대에서도 축에 따라
-   헤어·분위기가 다른 그림이 나오도록 우선순위를 둔다. */
-function pickPortrait(p, age, body, warLeft){
+/* 성별·나이대·외형 축 + 진행 상황(직업·복무·무대·혼인)으로 일러스트 키를 고른다.
+   같은 나이대에서도 축에 따라 헤어·분위기가 다른 그림이 나오도록 우선순위를 둔다.
+   ctx: {job, milAt, stage, married, kid} — 없으면 나이·외형만으로 고른다. */
+function pickPortrait(p, age, body, warLeft, ctx){
   var F = !!p && p.gender === '여';
   var b = avBody(body), a = avCl(+(age||0), 0, 110), vet = !!warLeft;
+  var c = ctx || {};
+  /* 17~19세에 이미 직장인(특성화고 취업반·고졸 취업)이면 교복 초상을 쓰지 않는다. */
+  var worker = !!c.job && a >= 16 && a <= 19 && c.edu !== '4년제' && c.edu !== '전문대';
+  /* 현역·장교 복무 중(입대 후 2년)은 군인 초상. 산업기능요원은 제외. */
+  var serving = !!(c.milAt && a - c.milAt >= 0 && a - c.milAt <= 2);
   if(F){
     if(a <= 3)  return 'f_baby';
-    if(a <= 13) return 'f_kid';
-    if(a <= 19) return 'f_teen';
+    if(a <= 12) return 'f_kid';
+    if(a <= 19) return worker ? 'f_20_normal' : 'f_teen';
     if(a <= 29){
       if(b.glam >= 6) return 'f_20_glam';
-      if(b.slim >= 6 && b.glam >= 5) return 'f_20_ballet';
+      if(c.stage && b.slim >= 5) return 'f_20_ballet';
       if(b.muscle >= 5 || (b.muscle >= 4 && b.fat <= 3)) return 'f_20_fit';
+      if(b.slim >= 6) return 'f_20_fit';
       if(b.tough >= 5) return 'f_30_gang';
       return 'f_20_normal';
     }
     if(a <= 39){
       if(b.tough >= 5) return 'f_30_gang';
-      if(b.slim >= 6 && b.glam >= 5) return 'f_20_ballet';
+      if(c.stage && b.slim >= 5) return 'f_20_ballet';
       if(b.glam >= 7) return 'f_20_glam';
       if(b.muscle >= 5) return 'f_20_fit';
       if(b.smart >= 6) return 'f_30_nerd';
@@ -1001,12 +1022,13 @@ function pickPortrait(p, age, body, warLeft){
     return 'f_60_elder';
   }
   if(a <= 3)  return 'm_baby';
-  if(a <= 13) return 'm_kid';
-  if(a <= 19) return 'm_teen';
-  if(vet && a <= 45) return 'm_30_war';
+  if(a <= 12) return 'm_kid';
+  if(vet && a >= 18 && a <= 45) return 'm_30_war';
+  if(serving) return 'm_30_war';
+  if(a <= 19) return worker ? 'm_20_normal' : 'm_teen';
   if(a <= 29){
     if(b.muscle >= 5 || (b.muscle >= 4 && b.fat <= 3)) return 'm_20_fit';
-    if(b.slim >= 6 && b.glam >= 5) return 'm_20_ballet';
+    if(c.stage && b.slim >= 5) return 'm_20_ballet';
     if(b.tough >= 6) return 'm_30_gang';
     return 'm_20_normal';
   }
@@ -1015,7 +1037,7 @@ function pickPortrait(p, age, body, warLeft){
     if(b.rich >= 6) return 'm_30_rich';
     if(b.smart >= 6) return 'm_30_nerd';
     if(b.muscle >= 6) return 'm_20_fit';
-    if(b.glam >= 7) return 'm_20_ballet';
+    if(c.stage && b.slim >= 5) return 'm_20_ballet';
     return 'm_20_normal';
   }
   if(a <= 59){
@@ -1025,9 +1047,23 @@ function pickPortrait(p, age, body, warLeft){
   }
   return 'm_60_elder';
 }
+/* 현재 상태에서 초상 판단에 필요한 상황값을 뽑는다. */
+function portraitCtx(){
+  if(!S) return {};
+  return {
+    job: S.job ? S.job.title : '',
+    inc: S.job ? (S.job.inc || 0) : 0,
+    milAt: S.flags.milAt || 0,
+    stage: !!S.flags.stage,
+    married: !!S.flags.married,
+    kid: !!(S.flags.kidBorn || S.flags.kid),
+    edu: S.flags.edu || ''
+  };
+}
 /* SVG는 일러스트가 로드되지 않을 때 뒤에 남는 안전판으로 함께 둔다. */
+var ASSET_V = '?v=2';  /* 그림을 갈아 끼울 때 캐시를 비우는 버전 */
 function portraitImg(key){
-  return '<img src="portraits/'+key+'.webp" alt="" decoding="async">';
+  return '<img src="portraits/'+key+'.webp'+ASSET_V+'" alt="" decoding="async">';
 }
 function avatarSVG(o){
   o=o||{};
@@ -1530,7 +1566,9 @@ function recordEra(){
     er.best={
       age:S.age, year:S.year, score:sc, summary:line,
       stats:{health:Math.round(S.stats.health),happy:Math.round(S.stats.happy),know:Math.round(S.stats.know),rel:Math.round(S.stats.rel)},
-      body:avBody(S.body), money:Math.round(S.money), vet:!!S.flags.milWar, gender:S.p.gender
+      body:avBody(S.body), money:Math.round(S.money), vet:!!S.flags.milWar, gender:S.p.gender,
+      job:S.job?S.job.title:'', milAt:S.flags.milAt||0, stage:!!S.flags.stage,
+      married:!!S.flags.married, kid:!!(S.flags.kidBorn||S.flags.kid), edu:S.flags.edu||''
     };
   }
 }
@@ -1565,15 +1603,20 @@ function primeReason(er){
 
 
 /* ===== ENDING-START · 전성기 · 연대기 · 포토카드 PNG ===== */
-function endLookHTML(age, body, stats, money, vet){
+function endLookHTML(age, body, stats, money, vet, ctx){
   return avatarSVG({
     gender:S.p.gender, age:age, body:body, happy:stats.happy,
     money:money, seed:S.p.seed, vet:vet, label:S.p.name
-  }) + portraitImg(pickPortrait(S.p, age, portraitBody(body, money), !!vet));
+  }) + portraitImg(pickPortrait(S.p, age, portraitBody(body, money), !!vet, ctx));
+}
+function eraCtx(b){
+  if(!b) return {};
+  return {job:b.job||'', milAt:b.milAt||0, stage:!!b.stage, married:!!b.married,
+          kid:!!b.kid, edu:b.edu||''};
 }
 function renderEndExtras(){
   var por=$('end-portrait');
-  if(por) por.innerHTML=endLookHTML(S.age, S.body, S.stats, S.money, !!S.flags.milWar);
+  if(por) por.innerHTML=endLookHTML(S.age, S.body, S.stats, S.money, !!S.flags.milWar, portraitCtx());
   var prime=primeEra(), i, er;
 
   var ep=$('end-prime');
@@ -1584,7 +1627,7 @@ function renderEndExtras(){
         sp+='<span class="spark" style="left:'+pos[k][0]+'%;top:'+pos[k][1]+'%;animation-delay:'+(k*0.6).toFixed(2)+'s">✦</span>';
       }
       ep.innerHTML=sp+
-        '<div class="prime-shot">'+endLookHTML(prime.best.age, prime.best.body, prime.best.stats, prime.best.money, prime.best.vet)+'</div>'+
+        '<div class="prime-shot">'+endLookHTML(prime.best.age, prime.best.body, prime.best.stats, prime.best.money, prime.best.vet, eraCtx(prime.best))+'</div>'+
         '<div class="prime-txt">'+
           '<p class="prime-k">✨ 가장 찬란했던 때</p>'+
           '<p class="prime-t">'+esc(prime.label)+' <span style="font-size:13.5px;font-weight:700;opacity:.85">('+prime.best.age+'세)</span></p>'+
@@ -1601,7 +1644,7 @@ function renderEndExtras(){
       er=S.eras[i];
       if(!er.seen || !er.best) continue;
       h+='<article class="era'+(er===prime?' top':'')+'">'+
-        '<div class="era-shot">'+endLookHTML(er.best.age, er.best.body, er.best.stats, er.best.money, er.best.vet)+'</div>'+
+        '<div class="era-shot">'+endLookHTML(er.best.age, er.best.body, er.best.stats, er.best.money, er.best.vet, eraCtx(er.best))+'</div>'+
         '<div class="era-k">'+esc(er.label)+' · '+er.best.age+'세'+(er===prime?' <span class="star">✨</span>':'')+'</div>'+
         '<p class="era-s">'+esc(er.best.summary)+'</p>'+
         '<button class="era-dl" type="button" data-era="'+i+'" aria-label="'+esc(er.label)+' 카드 PNG 저장">⬇</button>'+
@@ -1720,7 +1763,7 @@ function saveEraCard(i, btn){
 
   /* 초상: 같은 폴더의 웹툰풍 일러스트(portraits/*.webp)를 284×346 액자에 cover로 그린다.
      로컬 상대 경로라 Canvas taint가 없고, 실패하면 예전 SVG 초상으로 되돌아간다. */
-  var key = pickPortrait(S.p, b.age, portraitBody(b.body, b.money), !!b.vet);
+  var key = pickPortrait(S.p, b.age, portraitBody(b.body, b.money), !!b.vet, eraCtx(b));
   var usedFallback = false;
 
   function drawCover(im){
@@ -1779,7 +1822,7 @@ function saveEraCard(i, btn){
   var pic=new Image();
   pic.onload=function(){ drawCover(pic); exportPng(); };
   pic.onerror=function(){ usedFallback=true; svgPortrait(); };
-  pic.src='portraits/'+key+'.webp';
+  pic.src='portraits/'+key+'.webp'+ASSET_V;
 }
 /* ===== ENDING-END ===== */
 
@@ -2206,10 +2249,17 @@ function bandOf(age){
   return 'a9';
 }
 
+/* 잡담 문장 안의 {{G:남성형|여성형}} 토큰을 플레이어 성별로 치환한다. */
+function genderLine(t){
+  if(!t || String(t).indexOf('{{G:') < 0) return t;
+  var F = !!(S && S.p && S.p.gender === '여');
+  return String(t).replace(/\{\{G:([^|{}]*)\|([^{}]*)\}\}/g, function(m, a, b){ return F ? b : a; });
+}
 function fillerLine(){
   var pool = FILLER[bandOf(S.age)], t, guard = 0;
   if(!S.recentFill) S.recentFill = [];
   do{ t = pick(pool); guard++; } while(S.recentFill.indexOf(t) >= 0 && guard < 40);
+  t = genderLine(t);
   S.recentFill.push(t);
   while(S.recentFill.length > 6) S.recentFill.shift();
   return t;
@@ -2287,6 +2337,7 @@ function choose(i){
   if(c.flags){
     for(var k in c.flags){ if(c.flags.hasOwnProperty(k)) S.flags[k] = c.flags[k]; }
     if(c.flags.war) S.flags.warAge = S.age;
+    if(c.flags.mil && c.flags.mil !== '산업') S.flags.milAt = S.age;
   }
   if(c.job) S.job = c.job;
   if(c.fn){
@@ -2512,19 +2563,21 @@ function renderAvatar(){
   if(!box) return;
   var pop = !!S.flash;
   S.flash = false;
-  var military = !!(S.flags.war && S.flags.warAge !== undefined && S.age - S.flags.warAge <= 1);
-  var key = pickPortrait(S.p, S.age, portraitBody(S.body, S.money), !!(S.flags.milWar || military));
+  var pctx = portraitCtx();
+  var serving = !!(pctx.milAt && S.age - pctx.milAt >= 0 && S.age - pctx.milAt <= 2);
+  var military = !!(S.flags.war && S.flags.warAge !== undefined && S.age - S.flags.warAge <= 1 && S.p.gender === '남');
+  var key = pickPortrait(S.p, S.age, portraitBody(S.body, S.money), !!S.flags.milWar, pctx);
   if(box.getAttribute('data-key') !== key || !box.querySelector('img')){
     box.innerHTML = avatarSVG({
       gender: S.p.gender, age: S.age, body: S.body, happy: S.stats.happy,
       money: S.money, seed: S.p.seed, vet: !!S.flags.milWar, label: S.p.name,
-      military: military
+      military: military || serving
     }) + portraitImg(key) + '<span class="flash"></span><span class="av-zoom" aria-hidden="true">⤢</span>';
     box.setAttribute('data-key', key);
   }
   if(pop){ box.classList.remove('pop'); void box.offsetWidth; box.classList.add('pop'); }
   else { box.classList.remove('pop'); }
-  var tags = avTags(S.body, S.age, {money: S.money, milWar: !!S.flags.milWar});
+  var tags = avTags(S.body, S.age, {money: S.money, milWar: !!S.flags.milWar, mil: !!S.flags.mil});
   var h = '', i;
   for(i=0;i<tags.length;i++){
     h += '<span class="tag' + (tags[i].hot ? ' hot' : '') + (pop ? ' new' : '') + '">' + tags[i].i + ' ' + esc(tags[i].l) + '</span>';
@@ -2554,16 +2607,18 @@ function bodySummary(){
 }
 function openAvModal(){
   if(!S) return;
-  var military = !!(S.flags.war && S.flags.warAge !== undefined && S.age - S.flags.warAge <= 1);
-  var key = pickPortrait(S.p, S.age, portraitBody(S.body, S.money), !!(S.flags.milWar || military));
+  var pctx = portraitCtx();
+  var serving = !!(pctx.milAt && S.age - pctx.milAt >= 0 && S.age - pctx.milAt <= 2);
+  var military = !!(S.flags.war && S.flags.warAge !== undefined && S.age - S.flags.warAge <= 1 && S.p.gender === '남');
+  var key = pickPortrait(S.p, S.age, portraitBody(S.body, S.money), !!S.flags.milWar, pctx);
   $('modal-shot').innerHTML = avatarSVG({
     gender: S.p.gender, age: S.age, body: S.body, happy: S.stats.happy,
     money: S.money, seed: S.p.seed, vet: !!S.flags.milWar, label: S.p.name,
-    military: military, w: 300, h: 400
+    military: military || serving, w: 300, h: 400
   }) + portraitImg(key);
   $('modal-name').textContent = S.p.name;
   $('modal-meta').textContent = S.age + '세 · ' + S.year + '년 · ' + bandLabel(S.age);
-  var tags = avTags(S.body, S.age, {money: S.money, milWar: !!S.flags.milWar}), th = '', i;
+  var tags = avTags(S.body, S.age, {money: S.money, milWar: !!S.flags.milWar, mil: !!S.flags.mil}), th = '', i;
   for(i=0;i<tags.length;i++) th += '<span class="tag' + (tags[i].hot ? ' hot' : '') + '">' + tags[i].i + ' ' + esc(tags[i].l) + '</span>';
   $('modal-tags').innerHTML = th;
   $('modal-body').textContent = bodySummary();
@@ -2798,6 +2853,16 @@ function openPast(){
 }
 
 /* ---------- 시작 화면 ---------- */
+/* 표지 모션: 자동재생이 막히거나 로딩 중이면 poster(hero.webp)가 그대로 보인다.
+   동작 줄이기를 켠 사용자에게는 움직이지 않는 포스터로 둔다. */
+function startHeroMotion(){
+  var v = document.querySelector ? document.querySelector('.hero-motion') : null;
+  if(!v) return;
+  var reduce = false;
+  try{ reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }catch(e){}
+  if(reduce){ v.removeAttribute('autoplay'); try{ v.pause(); }catch(e){} return; }
+  try{ var pr = v.play(); if(pr && pr.catch) pr.catch(function(){}); }catch(e){}
+}
 function refreshStart(){
   var bc = lsGet(KEY_BIRTHS, 0) || 0;
   $('birth-count').textContent = bc === 0 ? '이 브라우저에서는 아직 아무도 태어나지 않았습니다' : '이 브라우저에서 ' + bc + '번 태어났습니다';
@@ -2827,6 +2892,7 @@ function drawProfile(){
 function init(){
   loadAutoSpeed();
   refreshStart();
+  startHeroMotion();
   $('btn-birth').addEventListener('click', function(){
     drawProfile();
     showScreen('birth');
@@ -2920,7 +2986,7 @@ var EVENTS = [
 
 {id:'b_sibling', ageMin:3, ageMax:9, weight:5, cond:function(s){ return s.p.sibs.length > 0; },
  text:function(s){
-   return '형제가 ' + s.p.sibs.join(', ') + '. 장난감은 늘 하나가 모자랐고, 어머니는 늘 같은 아이 편이었다.';
+   return s.p.sibs.join(', ') + '와 함께 컸다. 장난감은 늘 하나가 모자랐고, 어머니는 늘 같은 아이 편이었다.';
  },
  e:{rel:3,happy:-2}},
 
@@ -2937,7 +3003,7 @@ var EVENTS = [
 
 /* ---------------- 7 ~ 12 ---------------- */
 {id:'e_entrance', ageMin:7, ageMax:7, weight:40,
- text:'초등학교 입학. 교실에서 제일 먼저 친구가 된 건 뒷자리 남자였다. 이름은 30년 뒤에도 기억난다.',
+ text:'초등학교 입학. 교실에서 제일 먼저 친구가 된 건 뒷자리 아이였다. 이름은 30년 뒤에도 기억난다.',
  e:{know:3,rel:4}},
 
 {id:'e_academy', ageMin:8, ageMax:10, weight:8,
@@ -3140,12 +3206,28 @@ var EVENTS = [
 {id:'t_military_life', ageMin:21, ageMax:24, weight:10, cond:function(s){ return !!s.flags.mil; },
  text:'군생활. 제일 많이 한 말은 “충성”이고 그다음이 “몇 호기예요”였다. 1년에 두 번 휴가를 나갔고, 나올 때마다 세상이 조금씩 바뀌어 있었다.', e:{health:4,rel:5,happy:-2}},
 
+{id:'t_military_f', ageMin:20, ageMax:25, weight:26,
+ cond:function(s){ return s.p.gender === '여' && !s.flags.milFriend; },
+ text:'친구들이 하나둘 먼 곳으로 갔다. 단톡방 이름이 “논산 3번 출구”로 바뀌었고, 프로필 사진은 다 짧은 머리였다.',
+ choices:[
+  {label:'면회를 간다', e:{rel:6,happy:2,money:-30}, flags:{milFriend:1},
+   r:'새벽 기차를 탔다. 초콜릿과 수건을 사 갔다. 30분 면회에 12시간을 썼는데 아깝지 않았다.'},
+  {label:'내 일을 한다', e:{know:4,happy:1}, flags:{milFriend:1},
+   r:'학원과 아르바이트를 병행했다. 친구들이 돌아올 때 나는 이미 한 해 먼저 사회에 나와 있었다.'},
+  {label:'편지를 쓴다', e:{rel:4,know:2,happy:1}, flags:{milFriend:1},
+   r:'손으로 썼다. 답장은 두 달 뒤에 왔고, 편지를 접은 자국이 네 번 있었다. 그 편지를 버리지 못했다.'}
+ ]},
+
 {id:'t_breakup', ageMin:21, ageMax:27, weight:8, cond:function(s){ return !s.flags.partner; },
- text:'군대 간 지 6개월. 문자가 왔다. “미안해.” 세 글자였다.',
+ text:function(s){
+   if(s.p.gender === '여') return '그 애가 입대한 지 6개월. 문자가 왔다. “미안해.” 세 글자였다.';
+   if(s.flags.mil) return '군대 간 지 6개월. 문자가 왔다. “미안해.” 세 글자였다.';
+   return '연락이 뜸해진 지 6개월. 문자가 왔다. “미안해.” 세 글자였다.';
+ },
  choices:[
   {label:'답장한다', e:{happy:-6,rel:-3,know:3}, r:'“알겠어.” 네 글자를 쓰는 데 40분 걸렸다. 그 뒤로 연락은 없었다.'},
-  {label:'무시한다', e:{happy:-4,know:2}, r:'읽음 표시도 안 했다. 6개월 뒤 휴가 때 그 애를 봤다. 다른 사람과 있었다.'},
-  {label:'기다린다', e:{happy:-8,rel:2}, r:'전역할 때까지 기다렸다. 돌아가 보니 없었다. 기다린 시간은 아무도 세어주지 않는다.'}
+  {label:'무시한다', e:{happy:-4,know:2}, r:'읽음 표시도 안 했다. 반년 뒤 그 애를 봤다. 다른 사람과 있었다.'},
+  {label:'기다린다', e:{happy:-8,rel:2}, r:'반년을 기다렸다. 돌아가 보니 없었다. 기다린 시간은 아무도 세어주지 않는다.'}
  ]},
 
 {id:'t_job', ageMin:22, ageMax:28, weight:18, cond:function(s){ return !s.job; },
@@ -3179,7 +3261,7 @@ var EVENTS = [
    r:'작은 가게를 열었다. 첫 달 매출이 82만 원이었다. 계산기를 두드리다가 웃었다. 웃을 수밖에 없었다.'}
  ]},
 
-{id:'t_first_salary', ageMin:23, ageMax:30, weight:14, cond:function(s){ return !!s.job && !s.flags.firstPay; },
+{id:'t_first_salary', ageMin:23, ageMax:30, weight:14, cond:function(s){ return isEmployee(s) && !s.flags.firstPay; },
  text:'첫 월급 218만 원. 통장에 찍힌 숫자를 다섯 번 봤다.',
  choices:[
   {label:'부모님께 드린다', e:{money:130,rel:8,happy:5}, flags:{firstPay:1}, r:'20만 원을 드렸다. 어머니가 봉투를 안 받으려고 했다. 결국 받으시고 그 돈으로 반찬을 사셨다.'},
@@ -3228,7 +3310,7 @@ var EVENTS = [
 {id:'t_lotto', ageMin:22, ageMax:35, weight:4,
  text:'로또 5등 5000원. 세상이 잠깐 나를 주목했다.', e:{money:1,happy:3}},
 
-{id:'t_burnout', ageMin:26, ageMax:33, weight:8, cond:function(s){ return !!s.job; },
+{id:'t_burnout', ageMin:26, ageMax:33, weight:8, cond:function(s){ return isEmployee(s); },
  text:'3년 차. 퇴근하고 싶은 게 아니라 일어나고 싶지 않았다. 아침에 신발을 신다가 10분을 앉아 있었다.',
  choices:[
   {label:'그냥 버틴다', e:{health:-7,happy:-6,money:200}, r:'1년을 더 버텼다. 성과급이 나왔다. 그 돈으로 병원에 갔다.'},
@@ -3251,7 +3333,7 @@ var EVENTS = [
 /* ---------- 30 ~ 39 ---------- */
 EVENTS = EVENTS.concat([
 
-{id:'s_promotion', ageMin:31, ageMax:38, weight:8, cond:function(s){ return !!s.job && !s.flags.quit; },
+{id:'s_promotion', ageMin:31, ageMax:38, weight:8, cond:function(s){ return isEmployee(s) && !s.flags.quit; },
  text:'과장 승진 명단에 내 이름이 없었다. 옆자리 후배는 있었다. 점심시간에 명단을 다시 봤는데 결과는 같았다.',
  choices:[
   {label:'항의한다', e:{happy:-2,rel:-4,know:2}, r:'부장실에서 20분을 이야기했다. “다음에 꼭”이라는 말을 들었다. 다음에도 없었다.'},
@@ -3296,7 +3378,7 @@ EVENTS = EVENTS.concat([
  text:'전세가 두 배가 됐다. 집주인이 전화를 받지 않는다. 등기부등본을 인생에서 처음으로 떼 봤다.',
  e:{money:-300,happy:-5,know:2}},
 
-{id:'s_switch', ageMin:33, ageMax:42, weight:8, cond:function(s){ return !!s.job && s.job.inc > 0 && !s.flags.quit; },
+{id:'s_switch', ageMin:33, ageMax:42, weight:8, cond:function(s){ return isEmployee(s) && !s.flags.quit; },
  text:'헤드헌터 전화. 연봉 400만 원 인상, 출퇴근 1시간 증가. 고민할 시간은 하루였다.',
  choices:[
   {label:'이직한다', e:{happy:3,health:-4}, fn:function(s){ s.job = {title: s.job.title, inc: s.job.inc + 400}; },
@@ -3312,7 +3394,7 @@ EVENTS = EVENTS.concat([
   {label:'안 산다', e:{know:3,happy:-2,money:200}, r:'집값은 3년 뒤 두 배가 됐다. 배우자가 그것을 한 번도 말하지 않았다. 그게 더 아팠다.'}
  ]},
 
-{id:'s_boss_dinner', ageMin:30, ageMax:39, weight:6, cond:function(s){ return !!s.job; },
+{id:'s_boss_dinner', ageMin:30, ageMax:39, weight:6, cond:function(s){ return isEmployee(s); },
  text:'회식. 상사가 “너는 성격이 좋아서 문제야”라고 했다. 칭찬인지 아닌지 물어볼 수 없었다.',
  choices:[
   {label:'웃는다', e:{rel:3,happy:-2}, r:'웃었다. 상사도 웃었다. 술자리는 11시에 끝났다.'},
@@ -3343,14 +3425,17 @@ EVENTS = EVENTS.concat([
   {label:'내가 간병한다', e:{health:-8,rel:8,money:-200}, r:'밤새 링거를 갈았다. 아버지가 잠결에 내 이름을 불렀다. 대답을 세 번 했다. 아버지는 안 들었을 것이다.'},
   {label:'돈을 보낸다', e:{money:-500,happy:-4,rel:2}, r:'형편이 안 돼서 그랬다. 병원비는 해결됐다. 아버지는 “바쁘지?”라고만 물었다. 그게 오래 남았다.'},
   {label:'형제와 나눈다', e:{rel:4,health:-4,money:-200}, cond:function(s){ return s.p.sibs.length > 0; },
-   r:'이틀씩 교대했다. 30년 만에 형과 밤을 새웠다. 어릴 때 이야기를 했다. 싸우지 않았다.'}
+   r:function(s){
+     var who = s.p.sibs.length ? s.p.sibs[0] : '형제';
+     return '이틀씩 교대했다. 30년 만에 ' + who + '와 밤을 새웠다. 어릴 때 이야기를 했다. 싸우지 않았다.';
+   }}
  ]},
 
 {id:'f_kid_school', ageMin:42, ageMax:50, weight:9, cond:function(s){ return !!s.flags.kidBorn; },
  text:'아이 학원비. 한 달에 87만 원. 계산하면서 웃음이 났다. 옆자리 학부모도 같이 웃었다.',
  e:{money:-300,happy:-2,rel:3}},
 
-{id:'f_layoff', ageMin:45, ageMax:53, weight:9, cond:function(s){ return !!s.job && s.job.inc > 1500; },
+{id:'f_layoff', ageMin:45, ageMax:53, weight:9, cond:function(s){ return isCorp(s) && s.job.inc > 1500; },
  text:'희망퇴직 공고. 근속 20년, 위로금 1년치. 사내 게시판에 붙었고 이틀 만에 반이 신청했다.',
  choices:[
   {label:'신청한다', e:{money:2600,happy:-4,know:2}, job:{title:'무직', inc:0}, flags:{quit:1, retired:1},
@@ -3389,7 +3474,7 @@ EVENTS = EVENTS.concat([
  text:'강아지가 늙었다. 계단을 못 올라온다. 내가 안아서 올린다. 열다섯 살이었다.',
  e:{rel:5,happy:3}},
 
-{id:'f_director', ageMin:40, ageMax:50, weight:6, cond:function(s){ return !!s.job && s.job.inc > 2000; },
+{id:'f_director', ageMin:40, ageMax:50, weight:6, cond:function(s){ return isCorp(s) && s.job.inc > 2000; },
  text:'부장이 됐다. 회식에서 제일 먼저 들어가서 제일 마지막에 나온다. 계산은 누가 했는지 기억이 안 난다.',
  e:{money:300,health:-4,rel:2}},
 
@@ -3438,7 +3523,7 @@ EVENTS = EVENTS.concat([
  text:'새벽 수영. 같은 시간 같은 사람 다섯. 그중 둘이 어느 날부터 안 나왔다. 아무도 이유를 몰랐다.',
  e:{health:4,happy:2}},
 
-{id:'g_junior', ageMin:55, ageMax:62, weight:5, cond:function(s){ return !!s.job && s.job.inc > 0; },
+{id:'g_junior', ageMin:55, ageMax:62, weight:5, cond:function(s){ return isEmployee(s); },
  text:'후배가 내 자리에 앉아 있다. 화가 나야 하는데 대견했다. 그게 더 이상했다.', e:{happy:2,know:2}},
 
 {id:'g_lotto', ageMin:50, ageMax:62, weight:3,
@@ -3448,7 +3533,7 @@ EVENTS = EVENTS.concat([
  text:'어머니가 기억을 잊기 시작했다. 내 이름은 아직 기억했다. 어머니가 내 이름을 부르면 대답을 두 번 했다.',
  e:{happy:-6,rel:5,health:-2}},
 
-{id:'g_retire_day', ageMin:59, ageMax:63, weight:15, cond:function(s){ return !!s.job && s.job.inc > 1500; },
+{id:'g_retire_day', ageMin:59, ageMax:63, weight:15, cond:function(s){ return isEmployee(s) && s.job.inc > 1500; },
  text:'정년. 꽃다발과 액자. 액자에는 “노고에 감사”라고 쓰여 있었다. 액자는 창고에 넣었다. 자리가 없었다.',
  e:{happy:-3,money:500,rel:2}},
 
@@ -3479,7 +3564,7 @@ EVENTS = EVENTS.concat([
  e:{money:300,know:2}},
 
 {id:'x_grandkid_school', ageMin:62, ageMax:72, weight:6, cond:function(s){ return !!s.flags.kidWed; },
- text:'손주를 유치원에 데려다줬다. 40년 전 아들을 데려다주던 길과 같았다. 아이는 손을 잡지 않았다. 뛰어갔다.',
+ text:'손주를 유치원에 데려다줬다. 40년 전 아이를 데려다주던 길과 같았다. 아이는 손을 잡지 않았다. 뛰어갔다.',
  e:{happy:6,rel:3}},
 
 {id:'x_mom_death', ageMin:60, ageMax:70, weight:12, cond:function(s){ return !s.flags.momGone; },
@@ -3491,7 +3576,7 @@ EVENTS = EVENTS.concat([
  text:'유언장. 뭘 어떻게 나눌지 종이 앞에 앉았다. 펜을 들었다가 내려놓기를 세 번 했다.',
  choices:[
   {label:'공평하게', e:{rel:5,happy:2,know:2}, r:'계산기를 두드려 숫자를 맞췄다. 마지막에 “고맙다”라고 한 줄 썼다. 그 한 줄이 제일 오래 걸렸다.'},
-  {label:'효자에게 더', e:{rel:-4,happy:2}, r:'더 준다고 썼다. 쓰고 나서 그 종이를 다시 꺼내 보지 않았다.'},
+  {label:'효도한 자식에게 더', e:{rel:-4,happy:2}, r:'더 준다고 썼다. 쓰고 나서 그 종이를 다시 꺼내 보지 않았다.'},
   {label:'아직 안 쓴다', e:{know:2,happy:-2}, r:'서랍에 넣었다. 서랍에는 그런 종이가 세 장 생겼다.'}
  ]},
 
@@ -3541,7 +3626,7 @@ EVENTS = EVENTS.concat([
  ]},
 
 {id:'z_birthday', ageMin:75, ageMax:94, weight:6, cond:function(s){ return !!s.flags.kidBorn; },
- text:'생신. 촛불 아홉 개를 다 못 불었다. 아들이 대신 불었다. 케이크는 너무 달았다.',
+ text:'생신. 촛불 아홉 개를 다 못 불었다. 아이가 대신 불었다. 케이크는 너무 달았다.',
  e:{happy:5,rel:2}},
 
 {id:'z_dream', ageMin:70, ageMax:90, weight:6,
@@ -3633,12 +3718,16 @@ EVENTS = EVENTS.concat([
  ]},
 
 {id:'t_workout', ageMin:20, ageMax:29, weight:9,
- text:'회사 근처 헬스장 3개월 15만 원. 샤워실이 깨끗하다는 말에 끌렸다. 운동은 안내문에만 있었다.',
+ text:'집 근처 헬스장 3개월 15만 원. 샤워실이 깨끗하다는 말에 끌렸다. 운동은 안내문에만 있었다.',
  choices:[
   {label:'3대 500을 목표로 한다', e:{health:5,happy:3,money:-45,rel:2}, look:{muscle:4},
    r:'처음엔 바벨만 들었다. 6개월 뒤 셔츠가 어깨에서 걸렸다. 그 셔츠를 버리지 않았다.'},
   {label:'요가·필라테스로 간다', e:{health:4,happy:4,money:-55}, look:{slim:3,glam:2},
-   r:'수업에 남자가 둘이었다. 하나가 나였다. 3개월 뒤 허리가 아프지 않았다. 그게 제일 큰 소득이었다.'},
+   r:function(s){
+     return s.p.gender === '여'
+       ? '수업에 여자만 열 명이었다. 처음엔 어색했는데 3주 뒤엔 아무도 신경 쓰지 않았다. 3개월 뒤 허리가 아프지 않았다. 그게 제일 큰 소득이었다.'
+       : '수업에 남자가 둘이었다. 하나가 나였다. 3개월 뒤 허리가 아프지 않았다. 그게 제일 큰 소득이었다.';
+   }},
   {label:'홈트로 버틴다', e:{health:3,happy:1,money:-5}, look:{muscle:1},
    r:'유튜브를 40개 저장했다. 실제로 한 것은 세 개였다. 그래도 그 세 개는 했다.'}
  ]},
@@ -3653,15 +3742,15 @@ EVENTS = EVENTS.concat([
  ]},
 
 {id:'t_gang', ageMin:19, ageMax:27, weight:6, cond:function(s){ return !s.flags.dark; },
- text:'동네 형이 “한번 나와봐”라고 했다. 목소리가 좋았다. 그 목소리로 사람이 바뀌는 걸 나중에 알았다.',
+ text:'동네 선배가 “한번 나와봐”라고 했다. 목소리가 좋았다. 그 목소리로 사람이 바뀌는 걸 나중에 알았다.',
  choices:[
   {label:'나간다', e:{money:250,rel:3,happy:-2,health:-3}, look:{tough:4,muscle:2}, flags:{dark:1},
-   r:'검은 옷을 입고 다녔다. 어머니는 아무것도 묻지 않았다. 3년 뒤 그 형이 먼저 사라졌고, 나는 남아서 계산을 했다.'},
+   r:'검은 옷을 입고 다녔다. 어머니는 아무것도 묻지 않았다. 3년 뒤 그 선배가 먼저 사라졌고, 나는 남아서 계산을 했다.'},
   {label:'나가지 않는다', e:{happy:3,know:2,rel:-2},
-   r:'다음 날 그 형이 인사를 했다. 이상하게 서운했다. 10년 뒤 그 형은 장사를 하고 있었다.'}
+   r:'다음 날 그 선배가 인사를 했다. 이상하게 서운했다. 10년 뒤 그 선배는 장사를 하고 있었다.'}
  ]},
 
-{id:'t_bulk', ageMin:26, ageMax:38, weight:7,
+{id:'t_bulk', ageMin:26, ageMax:38, weight:7, cond:function(s){ return isEmployee(s); },
  text:'야근 3주째. 새벽 두 시에 배달 앱을 켰다. 손가락이 먼저 움직였다. 장바구니에 라면이 여섯 개 있었다.',
  choices:[
   {label:'라면을 끓인다', e:{happy:5,health:-4,money:-5}, look:{fat:3},
@@ -3670,7 +3759,7 @@ EVENTS = EVENTS.concat([
    r:'물을 두 잔 마시고 누웠다. 배고픈 채로 잤다. 한 달에 3킬로가 빠졌고, 그 3킬로는 좋은 3킬로였다.'}
  ]},
 
-{id:'t_study', ageMin:22, ageMax:33, weight:7,
+{id:'t_study', ageMin:22, ageMax:33, weight:7, cond:function(s){ return isEmployee(s); },
  text:'자격증 공고를 봤다. 응시료 4만 원, 합격률 43%. 밤에만 할 수 있었다. 낮에는 회사가 있었다.',
  choices:[
   {label:'딴다', e:{know:7,happy:-3,money:-10}, look:{smart:3},
@@ -3702,6 +3791,7 @@ EVENTS = EVENTS.concat([
  choices:[
   {label:'자원입대 · 예비군 전선 합류', e:{health:-4,rel:5,happy:-2},
    look:{tough:3,muscle:2}, flags:{war:1,milWar:'vet'},
+   cond:function(s){ return s.p.gender === '남' && s.age <= 45; },
    fn:function(s){
      if(Math.random() < 0.26){ s.instantDeath='전선에서 연락이 끊겼다. 훈장은 집으로 왔고, 나는 오지 않았다.'; }
      else { s.flags.medal = 1; s.money += 200; s.stats.rel += 4; }
@@ -3709,6 +3799,18 @@ EVENTS = EVENTS.concat([
    r:function(s){
      return s.flags.medal
        ? '예비군 훈련복이 아직 마르지 않았는데 소집 명령이 떨어졌다. 6개월 뒤 돌아왔다. 훈장은 비닐봉지에 들어 있었다.'
+       : '마지막으로 들은 것은 라디오였다. 사람들이 줄을 서서 명단을 확인하고 있었다.';
+   }},
+  {label:'군 의료·구호 지원대로 전선 합류', e:{health:-3,rel:6,happy:-3},
+   look:{tough:2}, flags:{war:1,warAid:1},
+   cond:function(s){ return s.p.gender === '여' && s.age <= 50; },
+   fn:function(s){
+     if(Math.random() < 0.18){ s.instantDeath='구호소가 옮겨진 밤, 연락이 끊겼다. 이름은 명단에 남았다.'; }
+     else { s.flags.medal = 1; s.money += 150; s.stats.rel += 5; }
+   },
+   r:function(s){
+     return s.flags.medal
+       ? '위생대에 배속돼 붕대를 감았다. 손에서 소독약 냄새가 6개월을 갔다. 훈장은 비닐봉지에 들어 있었다.'
        : '마지막으로 들은 것은 라디오였다. 사람들이 줄을 서서 명단을 확인하고 있었다.';
    }},
   {label:'지하 방공호 · 시골로 피란', e:{money:-300,happy:-5,rel:7,health:2},
