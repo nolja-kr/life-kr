@@ -243,8 +243,8 @@ body[data-amb="dark"] .amb::after{opacity:1;background:radial-gradient(120% 90% 
 @keyframes avpop{0%{transform:scale(1)}30%{transform:scale(1.07) rotate(-1.2deg)}65%{transform:scale(.985)}100%{transform:scale(1)}}
 @keyframes avflash{0%{opacity:0}26%{opacity:1;box-shadow:inset 0 0 0 2px rgba(192,71,44,.6),0 0 18px rgba(240,180,90,.75)}100%{opacity:0}}
 .av-zoom{
-  position:absolute!important;right:4px;bottom:4px;z-index:3;
-  width:19px;height:19px;border-radius:7px;inset:auto!important;
+  position:absolute;right:4px;bottom:4px;z-index:3;
+  width:19px;height:19px;border-radius:7px;
   display:flex;align-items:center;justify-content:center;
   background:rgba(22,16,10,.66);color:#FFF6E4;font-size:10.5px;line-height:1;
   border:1px solid rgba(255,240,215,.35);
@@ -280,6 +280,7 @@ body[data-amb="dark"] .amb::after{opacity:1;background:radial-gradient(120% 90% 
   padding:13px 1px 6px;scrollbar-width:none;
 }
 .stage::-webkit-scrollbar{display:none}
+.stage.center{justify-content:center;padding-bottom:10px}
 .turn-card,.res-card{
   position:relative;flex:0 0 auto;
   background:var(--card);border:1px solid var(--line);border-radius:22px;
@@ -2499,6 +2500,13 @@ function renderControls(){
   if(stage) stage.scrollTop = 0;
 }
 
+function fitStage(){
+  var stage = $('stage');
+  if(!stage) return;
+  stage.classList.remove('center');
+  if(stage.scrollHeight <= stage.clientHeight + 2) stage.classList.add('center');
+}
+
 function renderAvatar(){
   var box = $('av-box');
   if(!box) return;
@@ -2583,6 +2591,7 @@ function renderAll(){
   if(!S) return;
   renderAvatar(); renderHud(); renderStats(); renderTurn(); renderChoices(); renderWish();
   setAmbient(ambientOf());
+  fitStage();
   var last = S.entries[S.entries.length-1];
   if(last && $('sr')) $('sr').textContent = (last.header ? last.header + '. ' : '') + last.lines.join(' ');
 }
