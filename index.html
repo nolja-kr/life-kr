@@ -728,6 +728,8 @@ var JOBS = {
   shop:    {title:'가게 사장', inc:2900},
   free:    {title:'프리랜서', inc:2300},
   nurse:   {title:'간호사', inc:3600},
+  officer: {title:'육군 장교', inc:2900},
+  nco:     {title:'육군 부사관', inc:2600},
   none:    {title:'무직', inc:0}
 };
 
@@ -741,6 +743,61 @@ function isEmployee(s){
 function isCorp(s){
   return !!s && !!s.job && (s.job.title === '대기업 사원' || s.job.title === '중소기업 사원');
 }
+
+/* 직업군인 루트: 학군(ROTC)·사관학교·부사관. 병(현역)과 학사장교는 2년 단기 복무라 여기 넣지 않는다.
+   flags.mil 에 경로, flags.commAt 에 임관 연도, flags.milVet 에 전역 여부가 담긴다. */
+var MIL_CAREER = {'학군':1,'사관':1,'부사관':1};
+function isMilCareer(s){
+  return !!(s && s.flags && MIL_CAREER[s.flags.mil] && !s.flags.milVet);
+}
+/* 직업군인은 가게·사업 서사(매출·사장)가 어울리지 않는다. */
+function isMilJob(s){
+  return !!(s && s.job && (s.job.title === '육군 장교' || s.job.title === '육군 부사관'));
+}
+function milObligation(s){
+  if(!s || !s.flags) return 0;
+  if(s.flags.mil === '사관') return 6;
+  if(s.flags.mil === '부사관') return 4;
+  return 2;
+}
+/* 계급은 임관 연도로 계산한다. 임관 전에는 후보생·생도. */
+function milRankOf(s){
+  if(!s || !s.flags) return '';
+  var f = s.flags, m = f.mil, age = +(s.age||0), y = f.commAt ? Math.max(0, age - f.commAt) : 0;
+  if(m === '부사관') return y < 4 ? '하사' : (y < 8 ? '중사' : '상사');
+  if(m === '학군' || m === '사관' || m === '장교'){
+    if(m !== '장교' && !f.commAt) return m === '사관' ? '사관생도' : '학군후보생';
+    return y < 2 ? '소위' : (y < 5 ? '중위' : (y < 10 ? '대위' : '소령'));
+  }
+  return '';
+}
+function milStatus(s){
+  s = s || S;
+  var out = {mil:false, active:false, rank:''};
+  if(!s || !s.flags || !s.flags.mil) return out;
+  var f = s.flags, m = f.mil, at = f.milAt || 0, age = +(s.age||0);
+  out.mil = true;
+  if(MIL_CAREER[m] && !f.milVet) out.active = age >= at && age <= 55;
+  else if(m !== '산업' && at && age - at >= 0 && age - at <= 2) out.active = true;
+  if(out.active) out.rank = milRankOf(s);
+  return out;
+}
+
+/* 임관 시 고르는 병과. 학군·사관학교 임관식 이벤트가 같이 쓴다. */
+var OFFICER_BRANCHES = [
+  {label:'인사·병무 병과', e:{know:3,rel:3}, job:JOBS.officer, flags:{commissioned:1,branch:'인사'},
+   fn:function(s){ s.flags.commAt = s.age; },
+   r:'인사과에 배속됐다. 하루 종일 사람의 기록을 봤다. 누가 어디로 가는지를 내가 정리했다. 그 힘이 조금 무서웠다.'},
+  {label:'군수·보급 병과', e:{know:2,rel:2,money:20}, job:JOBS.officer, flags:{commissioned:1,branch:'군수'},
+   fn:function(s){ s.flags.commAt = s.age; },
+   r:'창고와 장부가 내 일이 됐다. 숫자가 하나 틀리면 밤을 새웠다. 3개월 만에 장부가 처음으로 맞았다.'},
+  {label:'통신·정보 병과', e:{know:4,health:-2}, job:JOBS.officer, flags:{commissioned:1,branch:'통신'},
+   fn:function(s){ s.flags.commAt = s.age; },
+   r:'통신소에서 교대 근무를 섰다. 잡음 속에서 사람 목소리를 골라내는 법을 배웠다. 그 뒤로 시끄러운 곳에서도 말을 잘 들었다.'},
+  {label:'의무 병과', e:{know:5,rel:4,health:-2}, job:JOBS.officer, flags:{commissioned:1,branch:'의무'},
+   fn:function(s){ s.flags.commAt = s.age; },
+   r:'의무대에 섰다. 훈련 중 다친 발목을 하루에 여섯 개 봤다. 붕대 감는 속도가 빨라졌고, 손에서는 늘 소독약 냄새가 났다.'}
+];
 
 var FILLER = {
   a0:[
@@ -965,7 +1022,8 @@ function avTags(b, age, f){
   var t=avBody(b), out=[], add=function(i,l,hot){ out.push({i:i,l:l,hot:!!hot}); };
   f=f||{};
   if(f.milWar) add('🎖️','참전 용사',1);
-  else if(f.mil) add('🪖','군 복무',1);
+  else if(f.milRank) add('🪖', f.milRank, 1);
+  else if(f.mil) add('🪖', f.milActive ? '군 복무' : '군필', 1);
   if(age<=3) add('🍼','배냇저고리');
   else if(age<=6) add('🧸','유치원');
   else if(age<=12) add('🎒','책가방');
@@ -999,9 +1057,12 @@ function pickPortrait(p, age, body, warLeft, ctx){
   var worker = !!c.job && a >= 16 && a <= 19 && c.edu !== '4년제' && c.edu !== '전문대';
   /* 현역·장교 복무 중(입대 후 2년)은 군인 초상. 산업기능요원은 제외. */
   var serving = !!(c.milAt && a - c.milAt >= 0 && a - c.milAt <= 2);
+  /* 직업군인(학군·사관·부사관)은 전역 전까지 계급에 맞는 제복 초상을 쓴다. */
+  var milOn = !!(c.milCareer && !c.milVet && a >= (c.milAt || 0) && a <= 55);
   if(F){
     if(a <= 3)  return 'f_baby';
     if(a <= 12) return 'f_kid';
+    if(milOn) return a <= 29 ? 'f_20_officer' : 'f_30_officer';
     if(a <= 19) return worker ? 'f_20_normal' : 'f_teen';
     if(a <= 29){
       if(b.glam >= 6) return 'f_20_glam';
@@ -1027,6 +1088,7 @@ function pickPortrait(p, age, body, warLeft, ctx){
   }
   if(a <= 3)  return 'm_baby';
   if(a <= 12) return 'm_kid';
+  if(milOn) return 'm_30_officer';
   if(vet && a >= 18 && a <= 45) return 'm_30_war';
   if(serving) return 'm_30_war';
   if(a <= 19) return worker ? 'm_20_normal' : 'm_teen';
@@ -1058,6 +1120,9 @@ function portraitCtx(){
     job: S.job ? S.job.title : '',
     inc: S.job ? (S.job.inc || 0) : 0,
     milAt: S.flags.milAt || 0,
+    milCareer: !!isMilCareer(S),
+    milVet: !!S.flags.milVet,
+    commAt: S.flags.commAt || 0,
     stage: !!S.flags.stage,
     married: !!S.flags.married,
     kid: !!(S.flags.kidBorn || S.flags.kid),
@@ -1572,6 +1637,7 @@ function recordEra(){
       stats:{health:Math.round(S.stats.health),happy:Math.round(S.stats.happy),know:Math.round(S.stats.know),rel:Math.round(S.stats.rel)},
       body:avBody(S.body), money:Math.round(S.money), vet:!!S.flags.milWar, gender:S.p.gender,
       job:S.job?S.job.title:'', milAt:S.flags.milAt||0, stage:!!S.flags.stage,
+      milCareer:isMilCareer(S)?1:0, milVet:S.flags.milVet?1:0, commAt:S.flags.commAt||0,
       married:!!S.flags.married, kid:!!(S.flags.kidBorn||S.flags.kid), edu:S.flags.edu||''
     };
   }
@@ -1616,7 +1682,7 @@ function endLookHTML(age, body, stats, money, vet, ctx){
 function eraCtx(b){
   if(!b) return {};
   return {job:b.job||'', milAt:b.milAt||0, stage:!!b.stage, married:!!b.married,
-          kid:!!b.kid, edu:b.edu||''};
+          kid:!!b.kid, edu:b.edu||'', milCareer:!!b.milCareer, milVet:!!b.milVet, commAt:b.commAt||0};
 }
 function renderEndExtras(){
   var por=$('end-portrait');
@@ -2568,7 +2634,8 @@ function renderAvatar(){
   var pop = !!S.flash;
   S.flash = false;
   var pctx = portraitCtx();
-  var serving = !!(pctx.milAt && S.age - pctx.milAt >= 0 && S.age - pctx.milAt <= 2);
+  var ms = milStatus();
+  var serving = !!(pctx.milAt && S.age - pctx.milAt >= 0 && S.age - pctx.milAt <= 2) || ms.active;
   var military = !!(S.flags.war && S.flags.warAge !== undefined && S.age - S.flags.warAge <= 1 && S.p.gender === '남');
   var key = pickPortrait(S.p, S.age, portraitBody(S.body, S.money), !!S.flags.milWar, pctx);
   if(box.getAttribute('data-key') !== key || !box.querySelector('img')){
@@ -2581,7 +2648,7 @@ function renderAvatar(){
   }
   if(pop){ box.classList.remove('pop'); void box.offsetWidth; box.classList.add('pop'); }
   else { box.classList.remove('pop'); }
-  var tags = avTags(S.body, S.age, {money: S.money, milWar: !!S.flags.milWar, mil: !!S.flags.mil});
+  var tags = avTags(S.body, S.age, {money: S.money, milWar: !!S.flags.milWar, mil: ms.mil, milActive: ms.active, milRank: ms.rank});
   var h = '', i;
   for(i=0;i<tags.length;i++){
     h += '<span class="tag' + (tags[i].hot ? ' hot' : '') + (pop ? ' new' : '') + '">' + tags[i].i + ' ' + esc(tags[i].l) + '</span>';
@@ -2612,7 +2679,8 @@ function bodySummary(){
 function openAvModal(){
   if(!S) return;
   var pctx = portraitCtx();
-  var serving = !!(pctx.milAt && S.age - pctx.milAt >= 0 && S.age - pctx.milAt <= 2);
+  var ms = milStatus();
+  var serving = !!(pctx.milAt && S.age - pctx.milAt >= 0 && S.age - pctx.milAt <= 2) || ms.active;
   var military = !!(S.flags.war && S.flags.warAge !== undefined && S.age - S.flags.warAge <= 1 && S.p.gender === '남');
   var key = pickPortrait(S.p, S.age, portraitBody(S.body, S.money), !!S.flags.milWar, pctx);
   $('modal-shot').innerHTML = avatarSVG({
@@ -2622,7 +2690,7 @@ function openAvModal(){
   }) + portraitImg(key);
   $('modal-name').textContent = S.p.name;
   $('modal-meta').textContent = S.age + '세 · ' + S.year + '년 · ' + bandLabel(S.age);
-  var tags = avTags(S.body, S.age, {money: S.money, milWar: !!S.flags.milWar, mil: !!S.flags.mil}), th = '', i;
+  var tags = avTags(S.body, S.age, {money: S.money, milWar: !!S.flags.milWar, mil: ms.mil, milActive: ms.active, milRank: ms.rank}), th = '', i;
   for(i=0;i<tags.length;i++) th += '<span class="tag' + (tags[i].hot ? ' hot' : '') + '">' + tags[i].i + ' ' + esc(tags[i].l) + '</span>';
   $('modal-tags').innerHTML = th;
   $('modal-body').textContent = bodySummary();
@@ -3161,7 +3229,9 @@ var EVENTS = [
  choices:[
   {label:'이름난 대학에 등록한다', e:{know:5,money:-300}, flags:{edu:'4년제',univ:'서울'}, r:'등록금 600만 원. 학자금 대출 서류에 사인을 열두 번 했다. 캠퍼스 첫날 길을 세 번 물었다.'},
   {label:'지방 대학에 등록한다', e:{know:2,money:-80}, flags:{edu:'4년제',univ:'지방'}, r:'아깝다는 말을 들었다. 아버지는 “집에서 가까운 게 낫다”고 했다. 실제 이유는 등록금이었다.'},
-  {label:'재수한다', e:{know:6,happy:-5,money:-120}, flags:{edu:'4년제',univ:'지방'}, r:'1년 더 했다. 성적은 8점 올랐고 대학은 비슷했다. 그 1년이 아까웠는지는 아직도 모르겠다.'}
+  {label:'재수한다', e:{know:6,happy:-5,money:-120}, flags:{edu:'4년제',univ:'지방'}, r:'1년 더 했다. 성적은 8점 올랐고 대학은 비슷했다. 그 1년이 아까웠는지는 아직도 모르겠다.'},
+  {label:'사관학교에 지원한다', e:{know:3,health:4,happy:2}, flags:{edu:'사관학교',mil:'사관',milAt:19,milPath:'academy'},
+   r:'체력검정과 면접을 지나 입교했다. 첫날 머리를 3밀리로 밀었다. 거울을 한 번 보고 다시는 안 봤다.'}
  ]},
 
 {id:'h_suneung_mid', ageMin:19, ageMax:19, weight:70, cond:function(s){ return s.stats.know >= 60 && s.stats.know < 72 && !s.flags.edu; },
@@ -3216,7 +3286,7 @@ var EVENTS = [
   {label:'동아리 하나만', e:{rel:5,know:3,happy:3}, r:'사진 동아리. 어댑터 하나를 4년 동안 빌렸다. 그게 인생에서 제일 오래 쓴 물건이다.'}
  ]},
 
-{id:'t_military', ageMin:20, ageMax:25, weight:30, cond:function(s){ return s.p.gender === '남' && !s.flags.mil; },
+{id:'t_military', ageMin:20, ageMax:25, weight:30, cond:function(s){ return s.p.gender === '남' && !s.flags.mil && !(s.flags.edu === '4년제' && s.age <= 21); },
  text:'징병검사. 1급. 인생에서 유일하게 1등급을 받은 날이었다.',
  choices:[
   {label:'현역 입대', e:{health:5,rel:4,happy:-3}, flags:{mil:'현역'}, look:{muscle:2}, r:'훈련소 첫날, 침대가 32개 있었다. 이름을 다 외우는 데 3주 걸렸다.'},
@@ -3224,11 +3294,11 @@ var EVENTS = [
   {label:'산업기능요원', e:{money:50,know:2}, flags:{mil:'산업'}, r:'공장에서 3년을 보냈다. 친구들은 전역하고 복학했고 나는 계속 일했다.'}
  ]},
 
-{id:'t_military_life', ageMin:21, ageMax:24, weight:10, cond:function(s){ return !!s.flags.mil; },
+{id:'t_military_life', ageMin:21, ageMax:24, weight:10, cond:function(s){ return s.flags.mil === '현역'; },
  text:'군생활. 제일 많이 한 말은 “충성”이고 그다음이 “몇 호기예요”였다. 1년에 두 번 휴가를 나갔고, 나올 때마다 세상이 조금씩 바뀌어 있었다.', e:{health:4,rel:5,happy:-2}},
 
 {id:'t_military_f', ageMin:20, ageMax:25, weight:26,
- cond:function(s){ return s.p.gender === '여' && !s.flags.milFriend; },
+ cond:function(s){ return s.p.gender === '여' && !s.flags.mil && !s.flags.commissioned && !s.flags.milFriend; },
  text:'친구들이 하나둘 먼 곳으로 갔다. 단톡방 이름이 “논산 3번 출구”로 바뀌었고, 프로필 사진은 다 짧은 머리였다.',
  choices:[
   {label:'면회를 간다', e:{rel:6,happy:2,money:-30}, flags:{milFriend:1},
@@ -3239,9 +3309,174 @@ var EVENTS = [
    r:'손으로 썼다. 답장은 두 달 뒤에 왔고, 편지를 접은 자국이 네 번 있었다. 그 편지를 버리지 못했다.'}
  ]},
 
+/* ---------------- 군 장교·부사관 루트 (남녀 공통 선택지) ----------------
+   여성은 학군(ROTC)·사관학교·부사관으로 본인이 군인이 되는 길이 열리고,
+   남성도 병 복무와 나란히 같은 길을 고를 수 있다. 강제 이벤트가 아니라 지원·포기 선택지다. */
+
+{id:'m_rotc_apply', ageMin:20, ageMax:21, weight:16,
+ cond:function(s){ return s.flags.edu === '4년제' && !s.flags.mil && !s.flags.commissioned; },
+ text:'2학년 1학기. 게시판에 학군단(ROTC) 모집 공고가 붙었다. 체력검정, 면접, 4주 입영훈련. 합격하면 2년을 더 훈련받고 소위로 임관한다.',
+ choices:[
+  {label:'학군단에 지원한다', e:{health:3,know:2,rel:2},
+   fn:function(s){
+     if(s.stats.health >= 45 && Math.random() < 0.72){ s.flags.mil='학군'; s.flags.milAt=s.age; s.flags.milPath='rotc'; }
+     else { s.flags.rotcFail=1; }
+   },
+   r:function(s){
+     return s.flags.mil === '학군'
+       ? '3km를 12분대에 들어왔다. 면접에서 “왜 군인인가”를 물었고, 대답은 두 문장이었다. 합격자 명단에 내 이름이 있었다. 계급장까지 2년이 남았다.'
+       : '면접에서 떨어졌다. 이유는 알려주지 않았다. 같은 조에 같이 떨어진 사람이 둘 있었다. 셋이서 국밥을 먹었다.';
+   }},
+  {label:'그냥 학교를 다닌다', e:{know:2,happy:1},
+   r:'공고를 세 번 읽고 지나갔다. 2년 뒤 그 학군단 후배가 소위 계급장을 달고 캠퍼스에 왔다. 이름을 불러 주지 않았다.'}
+ ]},
+
+{id:'m_nco_apply', ageMin:20, ageMax:22, weight:4,
+ cond:function(s){ return !s.flags.mil && s.flags.edu !== '4년제' && s.flags.edu !== '사관학교'; },
+ text:'부사관 모집 공고. 고졸 이상, 만 18~27세. 6개월 교육 뒤 하사로 임관한다. 아래쪽에 “여성 지원 가능”이라는 줄이 작게 인쇄돼 있었다.',
+ choices:[
+  {label:'지원한다', e:{health:3,rel:2},
+   fn:function(s){
+     if(s.stats.health >= 40 && Math.random() < 0.8){ s.flags.mil='부사관'; s.flags.milAt=s.age; s.flags.milPath='nco'; }
+     else { s.flags.ncoFail=1; }
+   },
+   r:function(s){
+     return s.flags.mil === '부사관'
+       ? '교육대대에 입소했다. 첫날 자기소개에서 “부사관이 되겠습니다”를 세 번 말했다. 세 번째에는 목소리가 떨리지 않았다.'
+       : '신체검사에서 걸렸다. 사유는 한 줄이었다. 다시 지원할 수 있다는 말을 듣고 집에 왔다. 그해 겨울에 다시 넣었다.';
+   }},
+  {label:'민간에서 일한다', e:{money:30,rel:2},
+   r:'공고를 접어 주머니에 넣었다. 그 주에 아르바이트를 구했다. 주머니 속 종이는 세탁을 거쳐 나왔다.'}
+ ]},
+
+{id:'m_cadet_life', ageMin:20, ageMax:22, weight:30,
+ cond:function(s){ return s.flags.mil === '사관' && !s.flags.commissioned; },
+ text:'생도 생활. 아침 5시 30분 기상, 6시 점호, 하루 세 번 식사, 밤 10시 소등. 외출은 한 달에 두 번이었다.',
+ choices:[
+  {label:'훈련에 집중한다', e:{health:5,know:4,rel:-2},
+   r:'사격과 체력검정 성적이 반에서 위로 올라갔다. 대신 주말에 온 전화를 세 번 놓쳤다. 부모님은 그것을 말하지 않았다.'},
+  {label:'동기들과 어울린다', e:{rel:7,happy:4,know:-1},
+   r:'같은 방 생도 넷과 4년을 보냈다. 졸업식 날 우리는 서로의 계급장을 처음 달아 줬다. 그중 하나는 지금도 연락이 온다.'}
+ ]},
+
+{id:'m_rotc_train', ageMin:21, ageMax:22, weight:30,
+ cond:function(s){ return s.flags.mil === '학군' && !s.flags.commissioned; },
+ text:'주말마다 입영훈련. 월요일 아침 수업에서 교수가 졸업 뒤 무엇을 할지 물었다. 나만 대답이 정해져 있었다.',
+ choices:[
+  {label:'훈련과 학업을 같이 잡는다', e:{health:-3,know:5,rel:-2},
+   r:'훈련 다음 날 시험을 봤다. 손이 떨려서 글씨가 남의 것 같았다. 성적은 0.2점 올랐다.'},
+  {label:'훈련에 무게를 둔다', e:{health:4,know:-2,rel:4},
+   r:'후보생 교육에서 조장을 맡았다. 학점 두 개가 B로 내려앉았다. 아버지는 성적표를 보지 않았다.'}
+ ]},
+
+{id:'m_commission_rotc', ageMin:22, ageMax:23, weight:80,
+ cond:function(s){ return s.flags.mil === '학군' && !s.flags.commissioned && s.age >= (s.flags.milAt||0) + 2; },
+ text:'임관식. 2년의 훈련이 끝나고 어깨에 소위 계급장이 달렸다. 부모님이 맨 앞줄에 앉아 있었다. 아버지는 사진을 열두 장 찍었다.',
+ choices:OFFICER_BRANCHES},
+
+{id:'m_commission_academy', ageMin:23, ageMax:25, weight:80,
+ cond:function(s){ return s.flags.mil === '사관' && !s.flags.commissioned && s.age >= (s.flags.milAt||0) + 4; },
+ text:'4년의 생도 생활이 끝났다. 임관식에서 어머니가 먼저 울었다. 나는 울지 않으려고 턱을 세웠고, 그래서 더 이상하게 보였을 것이다.',
+ choices:OFFICER_BRANCHES},
+
+{id:'m_commission_nco', ageMin:21, ageMax:23, weight:80,
+ cond:function(s){ return s.flags.mil === '부사관' && !s.flags.commissioned && s.age >= (s.flags.milAt||0) + 1; },
+ text:'교육대대 마지막 날. 계급장이 하사로 바뀌었다. 같은 조 여섯 명이 마지막 날 사진을 찍었다. 두 명은 눈이 빨개져 있었다.',
+ fn:function(s){ s.flags.commissioned=1; s.flags.commAt=s.age; s.job=JOBS.nco; },
+ e:{health:3,rel:3,know:2}},
+
+{id:'m_officer_first', ageMin:23, ageMax:29, weight:14,
+ cond:function(s){ return isMilCareer(s) && s.flags.commissioned && !s.flags.milFirst; },
+ text:function(s){ return '초임 ' + milRankOf(s) + ' 생활. 아침 6시 점호, 8시 보고, 밤 10시 취침. 하루가 정확히 같은 속도로 갔다.'; },
+ choices:[
+  {label:'부대 일에 몰두한다', e:{know:4,rel:2,health:-3}, flags:{milFirst:1},
+   r:'야근이 늘었고 상사의 신임을 얻었다. 대신 주말 약속을 네 번 취소했다. 네 번째에는 아무도 화를 내지 않았다.'},
+  {label:'부하들을 챙긴다', e:{rel:7,happy:3,health:-2}, flags:{milFirst:1},
+   r:'병사 이름과 고향을 다 외웠다. 누가 아픈지를 가장 먼저 알았다. 그해 부대 평가에서 내 부대가 1등을 했다.'}
+ ]},
+
+{id:'m_mil_night', ageMin:24, ageMax:45, weight:8,
+ cond:function(s){ return isMilCareer(s) && s.flags.commissioned && !s.flags.milNight; },
+ text:'야간 당직. 새벽 2시에 상황실 전화가 울렸다. 초소 병사가 목소리를 떨며 보고했다. 옆자리 당직관은 잠들어 있었다.',
+ choices:[
+  {label:'직접 나가 확인한다', e:{health:-3,know:3,rel:4}, flags:{milNight:1},
+   r:'망토를 걸치고 초소까지 걸었다. 바람이 얼굴을 때렸다. 다행히 아무 일도 없었다. 돌아와서 아침까지 잠을 못 잤다.'},
+  {label:'당직관을 깨운다', e:{happy:-2,know:2,rel:-1}, flags:{milNight:1},
+   r:'어깨를 두 번 두드렸다. 그는 “내가 갈게요”라고 하고 나갔다. 다음 날 아침, 그가 먼저 인사를 했다.'}
+ ]},
+
+{id:'m_mil_posting', ageMin:26, ageMax:46, weight:8,
+ cond:function(s){ return isMilCareer(s) && s.flags.commissioned && !s.flags.milPosting; },
+ text:'인사 발령이 났다. 전방 부대 2년, 그다음 후방. 가족과 상의할 시간은 하루였다. 서류에는 내 희망 근무지가 아직 비어 있었다.',
+ choices:[
+  {label:'전방 부대를 자원한다', e:{health:-3,know:3,rel:2}, flags:{milPosting:1,frontLine:1},
+   r:'이름을 적어 냈다. 이사 날 짐이 트럭 한 대를 넘지 않았다. 2년 뒤 후방으로 올 때는 짐이 세 대가 되어 있었다.'},
+  {label:'후방 근무를 요청한다', e:{happy:3,rel:3}, flags:{milPosting:1},
+   r:'이유를 세 줄로 적었다. 받아들여졌다. 같은 처지의 동기가 전방으로 갔고, 우리는 그 뒤로 자주 통화했다.'}
+ ]},
+
+{id:'m_mil_choice', ageMin:24, ageMax:42, weight:60,
+ cond:function(s){
+   if(!isMilCareer(s) || !s.flags.commissioned) return false;
+   var at = s.flags.commAt || s.flags.milAt || 0;
+   return s.age >= at + milObligation(s);
+ },
+ text:function(s){
+   return '의무복무가 끝났다. 인사과에서 서류 두 장을 내밀었다. 전역 신청서와 장기복무 지원서. ' + milRankOf(s) + ' 계급장을 달고 앉아 있는 마지막 날이었다.';
+ },
+ choices:[
+  {label:'전역한다 · 민간에서 새로 시작', e:{happy:3,rel:3,money:100}, flags:{milVet:1,vetBonus:1},
+   fn:function(s){ s.job = null; },
+   r:'전역 신고서에 사인을 했다. 사단 정문을 나오는데 차가 없어서 30분을 걸었다. 손에는 취업 가산점 서류가 든 봉투가 있었다.'},
+  {label:'장기복무를 지원한다', e:{money:100,rel:2,happy:3},
+   fn:function(s){ s.flags.milCareer=1; if(Math.random() < 0.82) s.flags.promoted=1; },
+   r:function(s){
+     return s.flags.promoted
+       ? '지원서를 냈고 두 달 뒤 결과가 나왔다. 합격이었다. 다음 해에 계급장이 하나 올라갔다. 같은 자리에서 같은 일을 계속했다.'
+       : '1차 심사에서 밀렸다. 1년 뒤 다시 넣어서 붙었다. 그 1년 동안에도 같은 일을 했다. 계급장은 그대로였다.';
+   }},
+  {label:'군 경력으로 공무원 특채에 지원한다', e:{know:3,happy:2}, flags:{milVet:1,vetBonus:1}, job:JOBS.public,
+   r:'전역과 동시에 원서를 냈다. 군 경력 가산점 3점. 면접관이 “부대에서 뭘 하셨습니까”라고 물었고, 나는 30분을 말했다.'}
+ ]},
+
+{id:'m_officer_short', ageMin:21, ageMax:25, weight:14,
+ cond:function(s){ return s.flags.mil === '장교' && !s.flags.milVet && !s.flags.milShort; },
+ text:'학사장교로 임관해 부대에 배속됐다. 소위. 부하들과 나이는 두 살 차이였고, 부르는 호칭은 달랐다.',
+ e:{know:3,rel:4,health:-2},
+ fn:function(s){ s.flags.milShort=1; }},
+
+{id:'m_mil_retire', ageMin:52, ageMax:58, weight:40,
+ cond:function(s){ return isMilCareer(s) && !s.flags.milVet; },
+ text:'전역식. 30년 가까이 입은 제복을 개어 상자에 넣었다. 후배들이 줄을 서서 인사를 했고, 나는 그 이름을 다 기억했다.',
+ choices:[
+  {label:'연금으로 조용히 산다', e:{happy:4,rel:4}, flags:{milVet:1,retired:1},
+   fn:function(s){ s.job = {title:'연금생활자', inc:1400}; },
+   r:'제복을 다 갠 상자를 창고 맨 위에 올렸다. 다음 날 아침에도 6시에 눈이 떠졌다. 1년 동안 그랬다.'},
+  {label:'민간 안전·경비 자문으로 일한다', e:{money:200,rel:3,health:-2}, flags:{milVet:1,retired:1},
+   fn:function(s){ s.job = {title:'안전 자문', inc:2600}; },
+   r:'이력서에 “부대 관리 20년”이라고 썼다. 첫 출근 날 사무실 사람들이 나를 “선생님”이라고 불렀다. 그 호칭이 제일 낯설었다.'}
+ ]},
+
+{id:'m_vet_job', ageMin:25, ageMax:40, weight:24,
+ cond:function(s){ return !!s.flags.milVet && !s.job; },
+ text:'전역 후 첫 이력서. 경력란에 군 복무를 적었다. 채용 담당자가 그 줄에서 오래 멈췄다.',
+ choices:[
+  {label:'공공기관·공무원 특채에 지원한다', e:{know:3,happy:2}, job:JOBS.public, flags:{vetJob:'public'},
+   r:'필기 없이 서류와 면접이었다. 가산점 3점이 붙었다. 합격 통지서를 받은 날, 어머니가 그 종이를 냉장고에 붙였다.'},
+  {label:'대기업 안전관리 직무에 지원한다', e:{know:2,happy:1},
+   fn:function(s){ s.job = (s.stats.know >= 58) ? JOBS.bigco : JOBS.sme; s.flags.vetJob = (s.job === JOBS.bigco ? 'big' : 'sme'); },
+   r:function(s){
+     return s.flags.vetJob === 'big'
+       ? '안전관리 직무로 뽑혔다. 사원증 사진을 다시 찍었다. 군에서 찍은 사진은 머리가 짧아서 쓸 수 없었다.'
+       : '중소기업 안전팀에 들어갔다. 직원이 마흔 명이었다. 첫 달에 안전교육 자료를 혼자 다 만들었다.';
+   }},
+  {label:'중소기업부터 시작한다', e:{rel:3,money:20}, fn:function(s){ s.job = JOBS.sme; s.flags.vetJob='sme'; },
+   r:'사람이 열두 명인 회사였다. 대표가 군 출신을 좋아했다. “지시가 빠르다”고 했다. 나는 그 말이 오래 걸렸다.'}
+ ]},
+
 {id:'t_breakup', ageMin:21, ageMax:27, weight:8, cond:function(s){ return !s.flags.partner; },
  text:function(s){
-   if(s.p.gender === '여') return '그 애가 입대한 지 6개월. 문자가 왔다. “미안해.” 세 글자였다.';
+   if(s.p.gender === '여') return isMilCareer(s) ? '연락이 뜸해진 지 6개월. 문자가 왔다. “미안해.” 세 글자였다.' : '그 애가 입대한 지 6개월. 문자가 왔다. “미안해.” 세 글자였다.';
    if(s.flags.mil) return '군대 간 지 6개월. 문자가 왔다. “미안해.” 세 글자였다.';
    return '연락이 뜸해진 지 6개월. 문자가 왔다. “미안해.” 세 글자였다.';
  },
@@ -3251,7 +3486,7 @@ var EVENTS = [
   {label:'기다린다', e:{happy:-8,rel:2}, r:'반년을 기다렸다. 돌아가 보니 없었다. 기다린 시간은 아무도 세어주지 않는다.'}
  ]},
 
-{id:'t_job', ageMin:22, ageMax:28, weight:18, cond:function(s){ return !s.job; },
+{id:'t_job', ageMin:22, ageMax:28, weight:18, cond:function(s){ return !s.job && !s.flags.milVet && !isMilCareer(s); },
  text:'이력서 47장. 면접 12번. 탈락 이유는 매번 달랐지만 결과는 같았다.',
  choices:[
   {label:'대기업만 노린다', e:{happy:-2,know:2},
@@ -3789,7 +4024,7 @@ EVENTS = EVENTS.concat([
    r:'공고를 즐겨찾기에서 지웠다. 5년 뒤 그 자격증이 필요해졌을 때 다시 찾았다.'}
  ]},
 
-{id:'t_rich', ageMin:28, ageMax:40, weight:5, cond:function(s){ return (s.job && s.job.inc > 2000) || s.money > 3000; },
+{id:'t_rich', ageMin:28, ageMax:40, weight:5, cond:function(s){ return !isMilJob(s) && (((s.job && (s.job.title === '가게 사장' || s.job.title === '프리랜서')) && s.job.inc > 2000) || s.money > 3000); },
  text:'가게 매출이 처음으로 월 1,000만 원을 넘었다. 계산기를 두 번 두드렸다. 숫자는 같았다.',
  choices:[
   {label:'하나 더 연다', e:{money:1200,health:-3,happy:2}, look:{rich:3},
@@ -3810,9 +4045,21 @@ EVENTS = EVENTS.concat([
 {id:'w_war', ageMin:18, ageMax:65, weight:0.5, cond:function(s){ return !s.flags.war; },
  text:'뉴스 속보가 세 번 반복됐다. 휴대폰이 두 번 울렸고 두 번 다 같은 안내였다. 동네 마트는 라면 앞에서 줄을 섰고, 누군가는 “금방 끝난다”고 했다. 누군가는 아무 말 없이 차 키를 들었다.',
  choices:[
+  {label:'소속 부대와 함께 전방에 배치된다', e:{health:-4,rel:4,happy:-2},
+   look:{tough:2}, flags:{war:1,milWar:'vet'},
+   cond:function(s){ return isMilCareer(s) && s.flags.commissioned && s.age <= 55; },
+   fn:function(s){
+     if(Math.random() < 0.16){ s.instantDeath='전방 부대가 포위된 밤, 무전이 끊겼다. 이름은 부대 기록에 남았다.'; }
+     else { s.flags.medal = 1; s.money += 200; s.stats.rel += 4; }
+   },
+   r:function(s){
+     return s.flags.medal
+       ? milRankOf(s) + ' 계급장을 단 채 전방에 배치됐다. 6개월 동안 부대를 지휘했다. 돌아온 날 부대원들이 줄을 서 있었고, 나는 다섯 명의 이름을 부르지 못했다.'
+       : '마지막으로 들은 것은 무전기 잡음이었다. 사람들이 줄을 서서 명단을 확인하고 있었다.';
+   }},
   {label:'자원입대 · 예비군 전선 합류', e:{health:-4,rel:5,happy:-2},
    look:{tough:3,muscle:2}, flags:{war:1,milWar:'vet'},
-   cond:function(s){ return s.p.gender === '남' && s.age <= 45; },
+   cond:function(s){ return s.p.gender === '남' && s.age <= 45 && !isMilCareer(s); },
    fn:function(s){
      if(Math.random() < 0.26){ s.instantDeath='전선에서 연락이 끊겼다. 훈장은 집으로 왔고, 나는 오지 않았다.'; }
      else { s.flags.medal = 1; s.money += 200; s.stats.rel += 4; }
@@ -3824,7 +4071,7 @@ EVENTS = EVENTS.concat([
    }},
   {label:'군 의료·구호 지원대로 전선 합류', e:{health:-3,rel:6,happy:-3},
    look:{tough:2}, flags:{war:1,warAid:1},
-   cond:function(s){ return s.p.gender === '여' && s.age <= 50; },
+   cond:function(s){ return s.p.gender === '여' && s.age <= 50 && !isMilCareer(s); },
    fn:function(s){
      if(Math.random() < 0.18){ s.instantDeath='구호소가 옮겨진 밤, 연락이 끊겼다. 이름은 명단에 남았다.'; }
      else { s.flags.medal = 1; s.money += 150; s.stats.rel += 5; }
