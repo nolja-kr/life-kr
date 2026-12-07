@@ -1499,15 +1499,6 @@ function saveEraCard(i, btn){
     pg.addColorStop(0,'#FBF1DC'); pg.addColorStop(1,'#E7D6B9');
     rrPath(ctx,158,132,284,346,16); ctx.fillStyle=pg; ctx.fill();
 
-    if(isPrime){
-      ctx.save();
-      ctx.fillStyle='rgba(120,72,20,.92)';
-      rrPath(ctx,W-236,146,206,34,17); ctx.fill();
-      ctx.fillStyle='#FFE7B8'; ctx.font='800 15px '+FONT; ctx.textAlign='center';
-      ctx.fillText('✨ 가장 찬란했던 때', W-133, 169);
-      ctx.restore();
-    }
-
     ctx.textAlign='center'; ctx.fillStyle='#221C14';
     ctx.font='800 52px '+FONT;
     ctx.fillText(er.label+' · '+b.age+'세', W/2, 566);
@@ -1555,6 +1546,15 @@ function saveEraCard(i, btn){
     ctx.save(); rrPath(ctx,158,132,284,346,16); ctx.clip();
     ctx.drawImage(im, sx, sy, sw, sh, 158, 132, 284, 346);
     ctx.restore();
+    /* 전성기 리본은 초상 위에 얹어야 글자가 잘리지 않는다. */
+    if(isPrime){
+      ctx.save();
+      ctx.fillStyle='rgba(120,72,20,.92)';
+      rrPath(ctx,W-238,142,214,34,17); ctx.fill();
+      ctx.fillStyle='#FFE7B8'; ctx.font='800 15px '+FONT; ctx.textAlign='center';
+      ctx.fillText('✨ 가장 찬란했던 때', W-131, 165);
+      ctx.restore();
+    }
   }
   function doneBtn(){
     if(btn){ var t=btn.textContent; btn.textContent='✓'; btn.classList.add('done'); setTimeout(function(){ btn.textContent=t; btn.classList.remove('done'); },1600); }
@@ -3366,13 +3366,12 @@ EVENTS = EVENTS.concat([
  ]}
 ]);
 
-/* QA hook (temporary) */
 window.__QA = {
   state: function(){ return S; },
   setState: function(o){ for(var k in o){ if(Object.prototype.hasOwnProperty.call(o,k)) S[k]=o[k]; } },
   newEras: newEras, avBody: avBody, renderEndExtras: renderEndExtras,
   showScreen: showScreen, saveEraCard: saveEraCard, pickPortrait: pickPortrait,
-  renderAvatar: renderAvatar, recordEra: recordEra
+  renderAvatar: renderAvatar
 };
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
 else init();
