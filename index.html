@@ -416,6 +416,7 @@ hr.hair{border:none;border-top:1px solid var(--line);margin:20px 0}
         <button id="btn-copy" class="btn ghost">결과 복사</button>
         <button id="btn-past2" class="btn ghost">전생 기록</button>
       </div>
+      <pre id="copy-out" style="display:none;margin:10px 0 0;padding:12px;border:1px solid rgba(0,0,0,.12);border-radius:12px;background:rgba(0,0,0,.03);font-family:Pretendard,system-ui,sans-serif;font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-word;-webkit-user-select:text;user-select:text;text-align:left"></pre>
     </div>
     <hr class="hair">
     <p class="tiny muted">실제 인물·단체와 무관한 가상 이야기입니다. 15세 이용가.<br>선택과 기록은 이 브라우저에만 남습니다.</p>
@@ -1004,20 +1005,20 @@ function avatarSVG(o){
   var lid=0;
   if(mood==='fierce') lid=1.1*es; else if(mood==='tired') lid=.8*es; else if(mood==='sad') lid=.4*es;
   function eye(s){
-    var ex=cx+s*dx, yy=ey+(mood==='tired'?0.5:0), ew=4.7*es, eh=4*es;
+    var ex=cx+s*dx, yy=ey+(mood==='tired'?0.5:0), ew=3.65*es, eh=3.05*es;
     var g='<g>';
     g+='<path d="M'+avR(ex-ew)+','+avR(yy)+' C'+avR(ex-ew*0.95)+','+avR(yy-eh)+' '+avR(ex+ew*0.45)+','+avR(yy-eh*1.12)+' '+avR(ex+ew)+','+avR(yy-eh*0.3)+
       ' C'+avR(ex+ew*0.86)+','+avR(yy+eh*0.95)+' '+avR(ex-ew*0.42)+','+avR(yy+eh*0.98)+' '+avR(ex-ew)+','+avR(yy)+' Z" fill="#FFFCF6"/>';
-    var ir=3.15*es;
+    var ir=2.15*es;
     g+='<ellipse cx="'+avR(ex+0.2)+'" cy="'+avR(yy)+'" rx="'+avR(ir)+'" ry="'+avR(ir*1.12)+'" fill="url(#'+uid+'iris)"/>';
     g+='<ellipse cx="'+avR(ex+0.2)+'" cy="'+avR(yy+ir*0.4)+'" rx="'+avR(ir*0.7)+'" ry="'+avR(ir*0.5)+'" fill="'+irisD+'" opacity=".5"/>';
     g+='<circle cx="'+avR(ex+0.2)+'" cy="'+avR(yy+0.1)+'" r="'+avR(ir*0.4)+'" fill="#221812"/>';
-    g+='<circle cx="'+avR(ex-ir*0.4)+'" cy="'+avR(yy-ir*0.5)+'" r="'+avR(1.4*es)+'" fill="#FFFFFF" opacity=".97"/>';
+    g+='<circle cx="'+avR(ex-ir*0.45)+'" cy="'+avR(yy-ir*0.5)+'" r="'+avR(0.95*es)+'" fill="#FFFFFF" opacity=".97"/>';
     g+='<circle cx="'+avR(ex+ir*0.45)+'" cy="'+avR(yy+ir*0.58)+'" r="'+avR(0.7*es)+'" fill="#FFFFFF" opacity=".8"/>';
     if(lid>0){
       g+='<path d="M'+avR(ex-ew-0.4)+','+avR(yy-eh*0.95)+' L'+avR(ex+ew+0.5)+','+avR(yy-eh*1.1)+' L'+avR(ex+ew+0.5)+','+avR(yy-eh*0.1+lid)+' C'+avR(ex+ew*0.4)+','+avR(yy-eh*0.5+lid)+' '+avR(ex-ew*0.6)+','+avR(yy-eh*0.55+lid)+' '+avR(ex-ew-0.4)+','+avR(yy-eh*0.3+lid)+' Z" fill="url(#'+uid+'skin)"/>';
     }
-    g+='<path d="M'+avR(ex-ew-0.4)+','+avR(yy-eh*0.05+lid)+' C'+avR(ex-ew*0.9)+','+avR(yy-eh*1.2+lid)+' '+avR(ex+ew*0.4)+','+avR(yy-eh*1.32+lid)+' '+avR(ex+ew+0.45)+','+avR(yy-eh*0.42+lid)+'" fill="none" stroke="#2B1D17" stroke-width="'+avR(1.85*es)+'" stroke-linecap="round"/>';
+    g+='<path d="M'+avR(ex-ew-0.4)+','+avR(yy-eh*0.05+lid)+' C'+avR(ex-ew*0.9)+','+avR(yy-eh*1.2+lid)+' '+avR(ex+ew*0.4)+','+avR(yy-eh*1.32+lid)+' '+avR(ex+ew+0.45)+','+avR(yy-eh*0.42+lid)+'" fill="none" stroke="#2B1D17" stroke-width="'+avR(1.45*es)+'" stroke-linecap="round"/>';
     g+='<path d="M'+avR(ex+s*(ew+0.2))+','+avR(yy-eh*0.5+lid)+' l'+avR(s*2.4)+','+avR(-1.7)+'" stroke="#2B1D17" stroke-width="'+avR(1.35*es)+'" stroke-linecap="round"/>';
     g+='<path d="M'+avR(ex-ew*0.8)+','+avR(yy+eh*0.78)+' C'+avR(ex-ew*0.2)+','+avR(yy+eh*1)+' '+avR(ex+ew*0.5)+','+avR(yy+eh*0.94)+' '+avR(ex+ew*0.9)+','+avR(yy+eh*0.5)+'" fill="none" stroke="'+skinLine+'" stroke-width=".6" opacity=".7"/>';
     g+='<path d="M'+avR(ex-ew*0.7)+','+avR(yy-eh*1.55)+' Q'+avR(ex)+','+avR(yy-eh*1.85)+' '+avR(ex+ew*0.7)+','+avR(yy-eh*1.5)+'" fill="none" stroke="'+skinLine+'" stroke-width=".5" opacity=".45"/>';
@@ -1034,7 +1035,7 @@ function avatarSVG(o){
   }
   P.push(eye(-1)); P.push(eye(1));
 
-  var blushO=(b.glam>=5?.95:.65);
+  var blushO=(b.glam>=5?.8:.42);
   P.push('<ellipse cx="'+avR(cx-hrx*0.63)+'" cy="'+avR(ey+6.6)+'" rx="'+avR(5.6)+'" ry="'+avR(2.8)+'" fill="url(#'+uid+'blush)" opacity="'+avR(blushO)+'"/>');
   P.push('<ellipse cx="'+avR(cx+hrx*0.63)+'" cy="'+avR(ey+6.6)+'" rx="'+avR(5.6)+'" ry="'+avR(2.8)+'" fill="url(#'+uid+'blush)" opacity="'+avR(blushO)+'"/>');
   if(band==='kid'){
@@ -2094,10 +2095,15 @@ function copyResult(){
     primeLine() +
     '“' + verdictFor() + '”\n' +
     'https://nolja-kr.github.io/life-kr/';
-  var done = function(){ $('btn-copy').textContent = '복사됨'; setTimeout(function(){ $('btn-copy').textContent = '결과 복사'; }, 1600); };
+  var btn = $('btn-copy'), out = $('copy-out');
+  if(out){ out.textContent = txt; out.style.display = 'block'; }
+  var done = function(){ btn.textContent = '복사됨 · 위 글도 길게 눌러 복사돼요'; setTimeout(function(){ btn.textContent = '결과 복사'; }, 2200); };
   if(navigator.clipboard && navigator.clipboard.writeText){
-    navigator.clipboard.writeText(txt).then(done, function(){ fallbackCopy(txt, done); });
-  } else fallbackCopy(txt, done);
+    navigator.clipboard.writeText(txt).then(done, function(){});
+  } else {
+    fallbackCopy(txt, null);
+    btn.textContent = '위 글을 길게 눌러 복사하세요';
+  }
 }
 function fallbackCopy(txt, done){
   var ta = document.createElement('textarea');
