@@ -256,7 +256,8 @@ hr.hair{border:none;border-top:1px solid var(--line);margin:20px 0}
 /* ---------- 조합형 캐릭터 초상 카드 ---------- */
 .pcard{display:flex;gap:10px;align-items:stretch;padding:9px 0 10px;border-bottom:1px solid var(--line)}
 .av-box{position:relative;flex:0 0 auto;width:76px;height:92px;border-radius:13px;overflow:hidden;border:1px solid #DCCBAE;background:#EFE1C8;box-shadow:0 6px 14px -12px rgba(60,40,10,.7)}
-.av-box svg{display:block;width:100%;height:100%}
+.av-box svg,.av-box img{position:absolute;inset:0;display:block;width:100%;height:100%}
+.av-box img{object-fit:cover;object-position:center top}
 .av-box .flash{position:absolute;inset:0;border-radius:13px;pointer-events:none;opacity:0}
 .av-box.pop{animation:avpop .64s cubic-bezier(.2,.9,.3,1.25)}
 .av-box.pop .flash{animation:avflash .75s ease-out}
@@ -281,14 +282,16 @@ hr.hair{border:none;border-top:1px solid var(--line);margin:20px 0}
 /* ---------- 엔딩: 초상 + 전성기 + 연대기 ---------- */
 .end-head{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;margin-bottom:18px}
 .end-head .eh-txt{min-width:0;flex:1}
-.end-portrait{flex:0 0 auto;width:78px;height:94px;border-radius:14px;overflow:hidden;border:1px solid #DCCBAE;background:#EFE1C8;box-shadow:0 10px 22px -16px rgba(60,40,10,.8)}
-.end-portrait svg{display:block;width:100%;height:100%}
+.end-portrait{position:relative;flex:0 0 auto;width:78px;height:94px;border-radius:14px;overflow:hidden;border:1px solid #DCCBAE;background:#EFE1C8;box-shadow:0 10px 22px -16px rgba(60,40,10,.8)}
+.end-portrait svg,.end-portrait img{position:absolute;inset:0;display:block;width:100%;height:100%}
+.end-portrait img{object-fit:cover;object-position:center top}
 .prime{position:relative;overflow:hidden;border-radius:20px;padding:14px 14px 14px 15px;display:flex;gap:13px;align-items:center;background:linear-gradient(140deg,#2A2018,#4A3222 52%,#6B4326);color:#FFF6E3;border:1px solid #7A5533;box-shadow:0 18px 36px -26px rgba(90,50,10,.95);margin:0 0 6px;isolation:isolate}
 .prime::before{content:"";position:absolute;inset:-55%;background:conic-gradient(from 0deg,rgba(255,214,140,0),rgba(255,214,140,.34),rgba(255,255,255,0),rgba(255,178,96,.3),rgba(255,214,140,0));animation:auras 11s linear infinite;opacity:.5;z-index:-1}
 .prime::after{content:"";position:absolute;inset:0;background:radial-gradient(60% 60% at 18% 8%,rgba(255,226,160,.32),transparent 72%);pointer-events:none;z-index:-1}
 @keyframes auras{to{transform:rotate(1turn)}}
 .prime-shot{position:relative;z-index:1;flex:0 0 auto;width:92px;height:111px;border-radius:12px;overflow:hidden;border:1px solid rgba(255,220,160,.5);background:#1E1712;box-shadow:0 0 22px rgba(255,200,120,.34)}
-.prime-shot svg{display:block;width:100%;height:100%}
+.prime-shot svg,.prime-shot img{position:absolute;inset:0;display:block;width:100%;height:100%}
+.prime-shot img{object-fit:cover;object-position:center top}
 .prime-txt{position:relative;z-index:1;min-width:0}
 .prime-k{font-size:10px;font-weight:800;letter-spacing:.14em;color:#F0C98C;margin:0 0 4px}
 .prime-t{font-size:21px;font-weight:800;letter-spacing:-.03em;margin:0 0 4px;line-height:1.2}
@@ -300,8 +303,9 @@ hr.hair{border:none;border-top:1px solid var(--line);margin:20px 0}
 .eras::-webkit-scrollbar{height:0}
 .era{position:relative;flex:0 0 126px;scroll-snap-align:start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 8px 9px;box-shadow:0 8px 18px -16px rgba(60,40,10,.55)}
 .era.top{border-color:#D9A94E;box-shadow:0 0 0 1px rgba(217,169,78,.5),0 10px 22px -14px rgba(180,120,20,.7)}
-.era-shot{width:100%;height:96px;border-radius:9px;overflow:hidden;background:#EFE1C8;border:1px solid #EADCC1}
-.era-shot svg{display:block;width:100%;height:100%}
+.era-shot{position:relative;width:100%;height:96px;border-radius:9px;overflow:hidden;background:#EFE1C8;border:1px solid #EADCC1}
+.era-shot svg,.era-shot img{position:absolute;inset:0;display:block;width:100%;height:100%}
+.era-shot img{object-fit:cover;object-position:center top}
 .era-k{font-size:11.5px;font-weight:800;margin:7px 0 2px;display:flex;align-items:center;gap:3px;white-space:nowrap}
 .era-k .star{color:#C99A34;font-size:10px}
 .era-s{font-size:11px;line-height:1.42;color:#4C4437;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all;min-height:31px}
@@ -775,6 +779,71 @@ function avTags(b, age, f){
   return out.slice(0,3);
 }
 
+/* ===== PORTRAITS · 웹툰풍 일러스트(portraits/*.webp) 매핑 ===== */
+function portraitBody(body, money){
+  var b = avBody(body);
+  if((money||0) >= 25000) b.rich = Math.max(b.rich, 7);
+  return b;
+}
+/* 성별·나이대·외형 축으로 일러스트 키를 고른다. 같은 나이대에서도 축에 따라
+   헤어·분위기가 다른 그림이 나오도록 우선순위를 둔다. */
+function pickPortrait(p, age, body, warLeft){
+  var F = !!p && p.gender === '여';
+  var b = avBody(body), a = avCl(+(age||0), 0, 110), vet = !!warLeft;
+  if(F){
+    if(a <= 3)  return 'f_baby';
+    if(a <= 13) return 'f_kid';
+    if(a <= 19) return 'f_teen';
+    if(a <= 29){
+      if(b.glam >= 6) return 'f_20_glam';
+      if(b.slim >= 6 && b.glam >= 5) return 'f_20_ballet';
+      if(b.muscle >= 5 || (b.muscle >= 4 && b.fat <= 3)) return 'f_20_fit';
+      if(b.tough >= 5) return 'f_30_gang';
+      return 'f_20_normal';
+    }
+    if(a <= 39){
+      if(b.tough >= 5) return 'f_30_gang';
+      if(b.slim >= 6 && b.glam >= 5) return 'f_20_ballet';
+      if(b.glam >= 7) return 'f_20_glam';
+      if(b.muscle >= 5) return 'f_20_fit';
+      if(b.smart >= 6) return 'f_30_nerd';
+      return 'f_30_suit';
+    }
+    if(a <= 59){
+      if(b.fat >= 6) return 'f_40_chubby';
+      return 'f_40_mom';
+    }
+    return 'f_60_elder';
+  }
+  if(a <= 3)  return 'm_baby';
+  if(a <= 13) return 'm_kid';
+  if(a <= 19) return 'm_teen';
+  if(vet && a <= 45) return 'm_30_war';
+  if(a <= 29){
+    if(b.muscle >= 5 || (b.muscle >= 4 && b.fat <= 3)) return 'm_20_fit';
+    if(b.slim >= 6 && b.glam >= 5) return 'm_20_ballet';
+    if(b.tough >= 6) return 'm_30_gang';
+    return 'm_20_normal';
+  }
+  if(a <= 39){
+    if(b.tough >= 5) return 'm_30_gang';
+    if(b.rich >= 6) return 'm_30_rich';
+    if(b.smart >= 6) return 'm_30_nerd';
+    if(b.muscle >= 6) return 'm_20_fit';
+    if(b.glam >= 7) return 'm_20_ballet';
+    return 'm_20_normal';
+  }
+  if(a <= 59){
+    if(b.fat >= 6) return 'm_40_chubby';
+    if(b.tough >= 6) return 'm_30_gang';
+    return 'm_40_dad';
+  }
+  return 'm_60_elder';
+}
+/* SVG는 일러스트가 로드되지 않을 때 뒤에 남는 안전판으로 함께 둔다. */
+function portraitImg(key){
+  return '<img src="portraits/'+key+'.webp" alt="" decoding="async">';
+}
 function avatarSVG(o){
   o=o||{};
   var b=avBody(o.body), age=avCl(o.age||0,0,110), F=(o.gender==='여');
@@ -1311,15 +1380,15 @@ function primeReason(er){
 
 
 /* ===== ENDING-START · 전성기 · 연대기 · 포토카드 PNG ===== */
-function endLookSVG(age, body, stats, money, vet){
+function endLookHTML(age, body, stats, money, vet){
   return avatarSVG({
     gender:S.p.gender, age:age, body:body, happy:stats.happy,
     money:money, seed:S.p.seed, vet:vet, label:S.p.name
-  });
+  }) + portraitImg(pickPortrait(S.p, age, portraitBody(body, money), !!vet));
 }
 function renderEndExtras(){
   var por=$('end-portrait');
-  if(por) por.innerHTML=endLookSVG(S.age, S.body, S.stats, S.money, !!S.flags.milWar);
+  if(por) por.innerHTML=endLookHTML(S.age, S.body, S.stats, S.money, !!S.flags.milWar);
   var prime=primeEra(), i, er;
 
   var ep=$('end-prime');
@@ -1330,7 +1399,7 @@ function renderEndExtras(){
         sp+='<span class="spark" style="left:'+pos[k][0]+'%;top:'+pos[k][1]+'%;animation-delay:'+(k*0.6).toFixed(2)+'s">✦</span>';
       }
       ep.innerHTML=sp+
-        '<div class="prime-shot">'+endLookSVG(prime.best.age, prime.best.body, prime.best.stats, prime.best.money, prime.best.vet)+'</div>'+
+        '<div class="prime-shot">'+endLookHTML(prime.best.age, prime.best.body, prime.best.stats, prime.best.money, prime.best.vet)+'</div>'+
         '<div class="prime-txt">'+
           '<p class="prime-k">✨ 가장 찬란했던 때</p>'+
           '<p class="prime-t">'+esc(prime.label)+' <span style="font-size:13.5px;font-weight:700;opacity:.85">('+prime.best.age+'세)</span></p>'+
@@ -1347,7 +1416,7 @@ function renderEndExtras(){
       er=S.eras[i];
       if(!er.seen || !er.best) continue;
       h+='<article class="era'+(er===prime?' top':'')+'">'+
-        '<div class="era-shot">'+endLookSVG(er.best.age, er.best.body, er.best.stats, er.best.money, er.best.vet)+'</div>'+
+        '<div class="era-shot">'+endLookHTML(er.best.age, er.best.body, er.best.stats, er.best.money, er.best.vet)+'</div>'+
         '<div class="era-k">'+esc(er.label)+' · '+er.best.age+'세'+(er===prime?' <span class="star">✨</span>':'')+'</div>'+
         '<p class="era-s">'+esc(er.best.summary)+'</p>'+
         '<button class="era-dl" type="button" data-era="'+i+'" aria-label="'+esc(er.label)+' 카드 PNG 저장">⬇</button>'+
@@ -1473,38 +1542,59 @@ function saveEraCard(i, btn){
   }
   paint();
 
-  var svg=avatarSVG({
-    gender:b.gender, age:b.age, body:b.body, happy:b.stats.happy,
-    money:b.money, seed:S.p.seed, vet:b.vet, w:284, h:346
-  });
-  var blob=new Blob([svg],{type:'image/svg+xml;charset=utf-8'});
-  var url=URL.createObjectURL(blob), img=new Image();
-  img.onload=function(){
+  /* 초상: 같은 폴더의 웹툰풍 일러스트(portraits/*.webp)를 284×346 액자에 cover로 그린다.
+     로컬 상대 경로라 Canvas taint가 없고, 실패하면 예전 SVG 초상으로 되돌아간다. */
+  var key = pickPortrait(S.p, b.age, portraitBody(b.body, b.money), !!b.vet);
+  var usedFallback = false;
+
+  function drawCover(im){
+    var iw = im.naturalWidth || im.width || 480, ih = im.naturalHeight || im.height || 640;
+    var fr = 284/346, sw = iw, sh = ih, sx = 0, sy = 0;
+    if(iw/ih > fr){ sw = ih*fr; sx = (iw-sw)/2; }
+    else { sh = iw/fr; sy = 0; }
     ctx.save(); rrPath(ctx,158,132,284,346,16); ctx.clip();
-    ctx.drawImage(img,158,132,284,346);
+    ctx.drawImage(im, sx, sy, sw, sh, 158, 132, 284, 346);
     ctx.restore();
-    URL.revokeObjectURL(url);
-    var safe=name.replace(/[\\/:*?"<>|]/g,'');
-    var fname='인생한판_'+safe+'_'+er.label.replace(/\+/g,'plus')+'.png';
-    var done=function(){
-      if(btn){ var t=btn.textContent; btn.textContent='✓'; btn.classList.add('done'); setTimeout(function(){ btn.textContent=t; btn.classList.remove('done'); },1600); }
-    };
-    if(cv.toBlob){
-      cv.toBlob(function(bl){
-        if(!bl){ done(); return; }
-        var a=document.createElement('a');
-        a.href=URL.createObjectURL(bl); a.download=fname;
-        document.body.appendChild(a); a.click();
-        setTimeout(function(){ URL.revokeObjectURL(a.href); if(a.parentNode) a.parentNode.removeChild(a); }, 2000);
-        done();
-      },'image/png');
-    } else {
-      var a2=document.createElement('a'); a2.href=cv.toDataURL('image/png'); a2.download=fname;
-      document.body.appendChild(a2); a2.click(); a2.remove(); done();
+  }
+  function doneBtn(){
+    if(btn){ var t=btn.textContent; btn.textContent='✓'; btn.classList.add('done'); setTimeout(function(){ btn.textContent=t; btn.classList.remove('done'); },1600); }
+  }
+  function exportPng(){
+    var safe = name.replace(/[\\/:*?"<>|]/g,'');
+    var fname = '인생한판_'+safe+'_'+er.label.replace(/\+/g,'plus')+'.png';
+    try{
+      if(cv.toBlob){
+        cv.toBlob(function(bl){
+          if(!bl){ doneBtn(); return; }
+          var a=document.createElement('a');
+          a.href=URL.createObjectURL(bl); a.download=fname;
+          document.body.appendChild(a); a.click();
+          setTimeout(function(){ URL.revokeObjectURL(a.href); if(a.parentNode) a.parentNode.removeChild(a); }, 2000);
+          doneBtn();
+        },'image/png');
+      } else {
+        var a2=document.createElement('a'); a2.href=cv.toDataURL('image/png'); a2.download=fname;
+        document.body.appendChild(a2); a2.click(); a2.remove(); doneBtn();
+      }
+    }catch(e){
+      if(!usedFallback){ usedFallback=true; svgPortrait(); }
     }
-  };
-  img.onerror=function(){ URL.revokeObjectURL(url); };
-  img.src=url;
+  }
+  function svgPortrait(){
+    paint();
+    var svg=avatarSVG({
+      gender:S.p.gender, age:b.age, body:b.body, happy:b.stats.happy,
+      money:b.money, seed:S.p.seed, vet:b.vet, w:284, h:346
+    });
+    var url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'})), im=new Image();
+    im.onload=function(){ URL.revokeObjectURL(url); drawCover(im); exportPng(); };
+    im.onerror=function(){ URL.revokeObjectURL(url); };
+    im.src=url;
+  }
+  var pic=new Image();
+  pic.onload=function(){ drawCover(pic); exportPng(); };
+  pic.onerror=function(){ usedFallback=true; svgPortrait(); };
+  pic.src='portraits/'+key+'.webp';
 }
 /* ===== ENDING-END ===== */
 
@@ -2125,11 +2215,16 @@ function renderAvatar(){
   if(!box) return;
   var pop = !!S.flash;
   S.flash = false;
-  box.innerHTML = avatarSVG({
-    gender: S.p.gender, age: S.age, body: S.body, happy: S.stats.happy,
-    money: S.money, seed: S.p.seed, vet: !!S.flags.milWar, label: S.p.name,
-    military: !!(S.flags.war && S.flags.warAge !== undefined && S.age - S.flags.warAge <= 1)
-  }) + '<span class="flash"></span>';
+  var military = !!(S.flags.war && S.flags.warAge !== undefined && S.age - S.flags.warAge <= 1);
+  var key = pickPortrait(S.p, S.age, portraitBody(S.body, S.money), !!(S.flags.milWar || military));
+  if(box.getAttribute('data-key') !== key || !box.querySelector('img')){
+    box.innerHTML = avatarSVG({
+      gender: S.p.gender, age: S.age, body: S.body, happy: S.stats.happy,
+      money: S.money, seed: S.p.seed, vet: !!S.flags.milWar, label: S.p.name,
+      military: military
+    }) + portraitImg(key) + '<span class="flash"></span>';
+    box.setAttribute('data-key', key);
+  }
   if(pop){ box.classList.remove('pop'); void box.offsetWidth; box.classList.add('pop'); }
   else { box.classList.remove('pop'); }
   var tags = avTags(S.body, S.age, {money: S.money, milWar: !!S.flags.milWar});

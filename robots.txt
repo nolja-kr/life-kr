@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://nolja-kr.github.io/life-kr/sitemap.xml
