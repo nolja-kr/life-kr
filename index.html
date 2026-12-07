@@ -111,6 +111,29 @@ body::before{
 .row{display:flex;gap:10px}
 .row .btn{flex:1}
 
+/* ---------- 소원권 ---------- */
+.btn.wish{border-color:#D9AE4E;background:linear-gradient(135deg,#FFF8E4,#F6E6BD);color:#5C3E08}
+.btn.wish:active{background:#F3DFA9}
+.wish-bar{display:none;padding:0 0 8px}
+.wish-bar.on{display:block}
+.wish-btn{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;
+  font:inherit;font-size:14.5px;font-weight:800;text-align:left;color:#5C3E08;
+  background:linear-gradient(135deg,#FFF8E4,#F6E6BD);border:1.5px solid #D9AE4E;border-radius:12px;
+  padding:11px 13px;min-height:46px;cursor:pointer;-webkit-tap-highlight-color:transparent;
+  transition:background .18s ease,box-shadow .18s ease,transform .12s ease;
+}
+.wish-btn:active{transform:scale(.99)}
+.wish-btn.on{background:linear-gradient(135deg,#F7E3B0,#EFC96F);border-color:#C08F26;box-shadow:0 0 0 2px rgba(217,169,78,.22)}
+.wish-btn .wc{flex:0 0 auto;font-size:11.5px;font-weight:700;color:#8A6A2A;white-space:nowrap}
+.wish-empty{margin:0;padding:8px 2px;font-size:12.5px;color:var(--sub);text-align:center;word-break:keep-all}
+.wish-note{font-size:12.5px;color:#8A6A2A;margin:0;line-height:1.5}
+.share-out{display:none;margin:10px 0 0;padding:12px;border:1px solid rgba(0,0,0,.12);border-radius:12px;background:rgba(0,0,0,.03);font-family:Pretendard,system-ui,sans-serif;font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-word;-webkit-user-select:text;user-select:text;text-align:left}
+@media (max-width:360px){
+  .wish-btn{font-size:13.5px;padding:10px 11px}
+  .wish-btn .wc{font-size:10.5px}
+}
+
 /* ---------- birth ---------- */
 #s-birth{padding:calc(env(safe-area-inset-top) + 34px) 0 calc(env(safe-area-inset-bottom) + 14px);justify-content:space-between}
 .bcard{
@@ -339,6 +362,10 @@ hr.hair{border:none;border-top:1px solid var(--line);margin:20px 0}
     <div class="start-bot">
       <button id="btn-birth" class="btn primary big">태어나기</button>
       <p class="tiny" id="birth-count">이 브라우저에서 0번 태어났습니다</p>
+      <button id="btn-share-start" class="btn wish">🪄 공유하고 소원권 받기</button>
+      <p class="wish-note" id="wish-note">🪄 소원권 1장 · 공유하면 하루 3장까지</p>
+      <pre id="share-out" class="share-out"></pre>
+      <p class="wish-note" id="share-hint-start" style="display:none">위 글을 길게 눌러 복사한 뒤 붙여넣으세요.</p>
       <div><button id="btn-past" class="linkish">전생 기록 보기</button></div>
     </div>
     <div class="start-foot">
@@ -374,6 +401,7 @@ hr.hair{border:none;border-top:1px solid var(--line);margin:20px 0}
       </div>
     </div>
     <div class="log" id="log"></div>
+    <div class="wish-bar" id="wish-bar"></div>
     <div class="choices" id="choices"></div>
     <div class="ctrls">
       <button id="btn-next" class="btn primary">다음 해</button>
@@ -412,11 +440,13 @@ hr.hair{border:none;border-top:1px solid var(--line);margin:20px 0}
     <div id="end-others"></div>
     <div class="end-actions">
       <button id="btn-again" class="btn primary big">다시 태어나기</button>
+      <button id="btn-share-end" class="btn wish">🪄 공유하고 소원권 받기</button>
       <div class="row">
         <button id="btn-copy" class="btn ghost">결과 복사</button>
         <button id="btn-past2" class="btn ghost">전생 기록</button>
       </div>
-      <pre id="copy-out" style="display:none;margin:10px 0 0;padding:12px;border:1px solid rgba(0,0,0,.12);border-radius:12px;background:rgba(0,0,0,.03);font-family:Pretendard,system-ui,sans-serif;font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-word;-webkit-user-select:text;user-select:text;text-align:left"></pre>
+      <pre id="copy-out" class="share-out"></pre>
+      <p class="wish-note" id="share-hint-end" style="display:none;text-align:left">위 글을 길게 눌러 복사한 뒤 붙여넣으세요.</p>
     </div>
     <hr class="hair">
     <p class="tiny muted">실제 인물·단체와 무관한 가상 이야기입니다. 15세 이용가.<br>선택과 기록은 이 브라우저에만 남습니다.</p>
@@ -1503,6 +1533,161 @@ function lsSet(k, v){
 }
 var KEY_BIRTHS = 'lifeKR.births.v1';
 var KEY_PAST = 'lifeKR.past.v1';
+var KEY_WISH = 'lifeKR.wish.v1';
+var WISH_DAILY = 3;
+
+/* ---------- 소원권 ---------- */
+function pad2(n){ return (n < 10 ? '0' : '') + n; }
+function todayStr(){
+  var d = new Date();
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+}
+function wishState(){
+  var d = todayStr(), st = lsGet(KEY_WISH, null), changed = false;
+  if(!st || typeof st !== 'object'){
+    /* 처음 쓰는 사람에게 1장 무료 */
+    st = {count:1, date:d, used:0, earned:0};
+    lsSet(KEY_WISH, st);
+    return st;
+  }
+  if(typeof st.count !== 'number' || !isFinite(st.count) || st.count < 0){ st.count = 0; changed = true; }
+  st.count = Math.floor(st.count);
+  if(typeof st.used !== 'number' || !isFinite(st.used) || st.used < 0){ st.used = 0; changed = true; }
+  st.used = Math.floor(st.used);
+  if(typeof st.earned !== 'number' || !isFinite(st.earned) || st.earned < 0){ st.earned = 0; changed = true; }
+  st.earned = Math.floor(st.earned);
+  if(st.date !== d){ st.date = d; st.earned = 0; changed = true; }   /* 날짜가 바뀌면 그날 획득 수만 초기화 */
+  if(changed) lsSet(KEY_WISH, st);
+  return st;
+}
+function saveWish(st){ lsSet(KEY_WISH, st); }
+function announce(t){ var el = $('sr'); if(el) el.textContent = t; }
+
+function wishEffects(e){
+  var out = {}, has = false, flipped = false, k, v;
+  if(e){
+    for(k in e){
+      if(!e.hasOwnProperty(k)) continue;
+      has = true;
+      v = e[k];
+      if(typeof v !== 'number') continue;
+      if(v < 0){ out[k] = -v; flipped = true; }
+      else if(v === 0){ out[k] = 1; }
+      else out[k] = v;
+    }
+  }
+  if(!has){ out = {health:3, happy:3, know:2, rel:2}; }
+  else if(!flipped){ out.happy = (out.happy || 0) + 2; out.health = (out.health || 0) + 1; }
+  return out;
+}
+
+function wishScore(s){
+  var sc = s.stats.health + s.stats.happy * 1.6 + s.stats.know * 0.5 + s.stats.rel * 0.8;
+  sc += clamp(s.money, -8000, 8000) / 250;
+  if(s.job && s.job.inc) sc += s.job.inc / 400;
+  if(s.instantDeath) sc -= 10000;
+  if(s.flags && s.flags.jail) sc -= 900;
+  return sc;
+}
+
+/* 소원권: 확률로 갈리는 c.fn 결과를 여러 번 뽑아 가장 좋은 상태를 고른다 */
+function wishBestFn(fn, base){
+  var rolls = 24, best = null, bestScore = -Infinity, i, cand, sc;
+  for(i = 0; i < rolls; i++){
+    cand = JSON.parse(JSON.stringify(base));
+    try{ fn(cand); }catch(e){ continue; }
+    sc = wishScore(cand);
+    if(sc > bestScore){ bestScore = sc; best = cand; }
+  }
+  return best || base;
+}
+
+function toggleWish(){
+  if(!S || S.dead || !S.pending) return;
+  if(!S.wish) S.wish = {active:false, used:0};
+  var st = wishState();
+  if(S.wish.active){
+    S.wish.active = false;
+    st.count += 1; saveWish(st);
+    announce('소원권 사용을 취소했습니다. 소원권은 그대로 남아 있습니다.');
+  } else {
+    if(st.count < 1){ announce('쓸 수 있는 소원권이 없습니다.'); renderWish(); return; }
+    st.count -= 1; saveWish(st);
+    S.wish.active = true;
+    announce('소원권을 켰습니다. 이번 선택의 결과가 좋은 쪽으로 바뀝니다.');
+  }
+  renderWish();
+}
+
+function shareLine(){
+  if(S && S.dead) return resultText();
+  return '[인생 한 판]\n태어나서 죽을 때까지, 선택은 당신 몫.\n한 판 5~10분 · 한국 인생 시뮬레이터\nhttps://nolja-kr.github.io/life-kr/';
+}
+
+function shareWish(where){
+  var txt = shareLine();
+  var out = where === 'start' ? $('share-out') : $('copy-out');
+  var hint = where === 'start' ? $('share-hint-start') : $('share-hint-end');
+  if(out){ out.textContent = txt; out.style.display = 'block'; }
+  if(hint) hint.style.display = 'block';
+  var copied = false;
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    try{
+      var pr = navigator.clipboard.writeText(txt);
+      if(pr && pr.catch) pr.catch(function(){});
+      copied = true;
+    }catch(e){ copied = false; }
+  }
+  if(!copied) fallbackCopy(txt, null);   /* 공유 시도 자체를 획득으로 인정 */
+
+  var st = wishState(), msg;
+  if(st.earned < WISH_DAILY){
+    st.earned += 1; st.count += 1; saveWish(st);
+    msg = '소원권 1장을 받았습니다. 오늘 ' + st.earned + '장째, 하루 ' + WISH_DAILY + '장까지 받을 수 있습니다.';
+  } else {
+    msg = '오늘 받을 수 있는 소원권은 다 받았습니다. 내일 다시 공유하면 1장 더 받습니다.';
+  }
+  announce(msg);
+  renderWishButtons();
+  var btn = where === 'start' ? $('btn-share-start') : $('btn-share-end');
+  if(btn){
+    btn.textContent = st.earned < WISH_DAILY ? '🪄 공유 완료 · 소원권 1장 받음' : '🔗 공유 완료 · 오늘 3장 다 받음';
+    setTimeout(function(){ renderWishButtons(); }, 2600);
+  }
+}
+
+function renderWishButtons(){
+  var st = wishState(), left = WISH_DAILY - st.earned;
+  if(left < 0) left = 0;
+  var label = left > 0 ? '🪄 공유하고 소원권 받기' : '🔗 공유하기';
+  var sb = $('btn-share-start'), eb = $('btn-share-end'), note = $('wish-note');
+  if(sb) sb.textContent = label;
+  if(eb) eb.textContent = label;
+  if(note) note.textContent = '🪄 소원권 ' + st.count + '장 · 공유하면 하루 ' + WISH_DAILY + '장까지' + (left > 0 ? '' : ' (오늘 다 받음)');
+}
+
+function renderWish(){
+  var bar = $('wish-bar');
+  if(!bar){ renderWishButtons(); return; }
+  if(!S || S.dead || !S.pending){
+    bar.className = 'wish-bar'; bar.innerHTML = '';
+    renderWishButtons();
+    return;
+  }
+  var st = wishState(), act = !!(S.wish && S.wish.active), html;
+  bar.className = 'wish-bar on';
+  if(act){
+    html = '<button type="button" class="wish-btn on" id="btn-wish-use"><span>🪄 소원권 사용 중</span><span class="wc">누르면 취소</span></button>';
+  } else if(st.count > 0){
+    html = '<button type="button" class="wish-btn" id="btn-wish-use"><span>🪄 소원권 쓰기 (' + st.count + ')</span><span class="wc">좋은 결과로</span></button>';
+  } else {
+    html = '<p class="wish-empty">🪄 소원권 없음 · 엔딩 화면에서 공유하면 1장 받을 수 있어요</p>';
+  }
+  bar.innerHTML = html;
+  var b = $('btn-wish-use');
+  if(b) b.addEventListener('click', toggleWish);
+  renderWishButtons();
+}
 
 /* ---------- 프로필 ---------- */
 function wpick(list){
@@ -1612,6 +1797,7 @@ function startLife(p){
     dead: false, cause: '',
     pending: null,
     lastFiller: '',
+    wish: {active:false, used:0},
     others: makeOthers(p),
     startedAt: now.getTime()
   };
@@ -1808,16 +1994,34 @@ function choose(i){
   if(!S || !S.pending) return;
   var p = S.pending, c = p.choices[i];
   if(!c) return;
-  var delta = applyEffects(c.e);
+  var wishing = !!(S.wish && S.wish.active);
+  var wishNote = '', crisis = false;
+
+  var delta = applyEffects(wishing ? wishEffects(c.e) : c.e);
   if(c.look) applyLook(c.look);
   if(c.flags){
     for(var k in c.flags){ if(c.flags.hasOwnProperty(k)) S.flags[k] = c.flags[k]; }
     if(c.flags.war) S.flags.warAge = S.age;
   }
   if(c.job) S.job = c.job;
-  if(c.fn) c.fn(S);
+  if(c.fn){
+    if(wishing) S = wishBestFn(c.fn, S);   /* 확률 분기는 가장 좋은 결과를 고른다 */
+    else c.fn(S);
+  }
   var r = typeof c.r === 'function' ? c.r(S) : c.r;
-  addResult(r, delta);
+
+  if(wishing){
+    if(S.instantDeath){ S.instantDeath = null; crisis = true; }
+    if(S.flags && S.flags.jail){ S.flags.jail = 0; crisis = true; }
+    wishNote = crisis
+      ? ' 🪄 소원권이 위기를 넘겼습니다.'
+      : ' 🪄 소원권으로 결과가 좋은 쪽으로 바뀌었습니다.';
+    S.wish.active = false;
+    S.wish.used = (S.wish.used || 0) + 1;
+    var wst = wishState(); wst.used = (wst.used || 0) + 1; saveWish(wst);
+  }
+
+  addResult(r + wishNote, delta);
   S.pending = null;
   if(S.instantDeath){
     var dline = S.instantDeath; S.instantDeath = null;
@@ -1938,7 +2142,7 @@ function renderAvatar(){
 
 function renderAll(){
   if(!S) return;
-  renderAvatar(); renderHud(); renderStats(); renderLog(); renderChoices();
+  renderAvatar(); renderHud(); renderStats(); renderLog(); renderChoices(); renderWish();
   var last = S.entries[S.entries.length-1];
   if(last && $('sr')) $('sr').textContent = (last.header ? last.header + '. ' : '') + last.lines.join(' ');
 }
@@ -2035,7 +2239,9 @@ function showEnding(){
     '<div><span class="k">결혼</span><span class="v">' + esc(f.married) + '</span></div>' +
     '<div><span class="k">자녀</span><span class="v">' + esc(f.kids) + '</span></div>' +
     '<div><span class="k">마지막 집</span><span class="v">' + esc(f.house) + '</span></div>' +
-    '<div><span class="k">태어난 곳</span><span class="v">' + esc(S.p.region.name) + '</span></div>';
+    '<div><span class="k">태어난 곳</span><span class="v">' + esc(S.p.region.name) + '</span></div>' +
+    '<div><span class="k">소원권</span><span class="v">' + ((S.wish && S.wish.used) || 0) + '장 사용</span></div>' +
+    '<div><span class="k">남은 소원권</span><span class="v">' + wishState().count + '장</span></div>';
 
   var order = [['건강','health'],['행복','happy'],['지식','know'],['관계','rel']], sh = '';
   for(var i=0;i<order.length;i++){
@@ -2057,6 +2263,7 @@ function showEnding(){
   $('end-others').innerHTML = oh;
 
   showScreen('end');
+  renderWishButtons();
   renderEndExtras();
   setTimeout(function(){
     var box=$('end-eras'), hint=$('eras-hint');
@@ -2085,16 +2292,22 @@ function primeLine(){
   return '전성기 ' + pr.label + ' (' + pr.best.age + '세) · ' + primeReason(pr) + '\n';
 }
 
-function copyResult(){
+function resultText(){
   var f = endFacts();
-  var txt = '[인생 한 판]\n' +
+  var wishLine = (S && S.wish && S.wish.used) ? '🪄 소원권 ' + S.wish.used + '장 사용\n' : '';
+  return '[인생 한 판]\n' +
     S.p.name + ' · ' + S.p.birthYear + '~' + S.year + ' (향년 ' + S.age + '세)\n' +
     S.p.region.name + ' · 집안 ' + S.p.home.key + ' · ' + f.jobTitle + '\n' +
     '건강 ' + Math.round(S.stats.health) + ' / 행복 ' + Math.round(S.stats.happy) + ' / 지식 ' + Math.round(S.stats.know) + ' / 관계 ' + Math.round(S.stats.rel) + '\n' +
     '재산 ' + f.assets + ' · 결혼 ' + f.married + ' · 자녀 ' + f.kids + '\n' +
+    wishLine +
     primeLine() +
     '“' + verdictFor() + '”\n' +
     'https://nolja-kr.github.io/life-kr/';
+}
+
+function copyResult(){
+  var txt = resultText();
   var btn = $('btn-copy'), out = $('copy-out');
   if(out){ out.textContent = txt; out.style.display = 'block'; }
   var done = function(){ btn.textContent = '복사됨 · 위 글도 길게 눌러 복사돼요'; setTimeout(function(){ btn.textContent = '결과 복사'; }, 2200); };
@@ -2140,6 +2353,7 @@ function refreshStart(){
   var bc = lsGet(KEY_BIRTHS, 0) || 0;
   $('birth-count').textContent = bc === 0 ? '이 브라우저에서는 아직 아무도 태어나지 않았습니다' : '이 브라우저에서 ' + bc + '번 태어났습니다';
   $('start-teaser').textContent = pick(TEASER_LINES);
+  renderWishButtons();
 }
 
 /* ---------- 출생 화면 ---------- */
@@ -2189,6 +2403,8 @@ function init(){
     showScreen('birth');
   });
   $('btn-copy').addEventListener('click', copyResult);
+  $('btn-share-start').addEventListener('click', function(){ shareWish('start'); });
+  $('btn-share-end').addEventListener('click', function(){ shareWish('end'); });
   $('btn-past').addEventListener('click', openPast);
   $('btn-past2').addEventListener('click', openPast);
   $('btn-past-back').addEventListener('click', function(){
