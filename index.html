@@ -65,9 +65,11 @@ body::before{
   margin:0 0 10px;text-transform:uppercase;
 }
 #s-start{justify-content:flex-start;overflow-y:auto;padding:calc(env(safe-area-inset-top) + 18px) 0 calc(env(safe-area-inset-bottom) + 14px)}
-.hero{flex:0 1 auto;width:100%;aspect-ratio:8/5;min-height:150px;max-height:260px;margin:0 0 20px;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#E8DCC6}
-.hero picture{display:block;height:100%}
-.hero img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 8%}
+.hero{flex:0 0 auto;width:100%;max-width:440px;aspect-ratio:2/3;margin:20px auto 4px;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#E8DCC6}
+.hero picture{display:block;width:100%;height:100%}
+.hero img{display:block;width:100%;height:100%;object-fit:contain;object-position:center top}
+@media (max-height:640px){.hero{max-width:min(100%,300px)}}
+#s-start > *{flex:0 0 auto}
 .start-top h1{
   font-family:Georgia,"Nanum Myeongjo","Apple SD Gothic Neo","Noto Serif KR",serif;
   font-size:clamp(46px,14vw,64px);font-weight:800;line-height:1.02;
@@ -76,7 +78,7 @@ body::before{
 .start-top .sub{font-size:16.5px;color:#4A4238;margin:0;word-break:keep-all}
 .rule{height:1px;background:var(--line);margin:22px 0 0}
 .rule.thick{height:3px;background:var(--ink);width:44px;margin:20px 0 0}
-.start-mid{padding:30px 0 0}
+.start-mid{padding:26px 0 0}
 .teaser{
   background:var(--card);border:1px solid var(--line);border-radius:16px;
   padding:18px 18px 16px;box-shadow:0 10px 26px -18px rgba(60,40,10,.35);
@@ -344,18 +346,18 @@ hr.hair{border:none;border-top:1px solid var(--line);margin:20px 0}
 <div id="app">
 
   <section id="s-start" class="screen on" aria-label="시작 화면">
-    <div class="hero">
-      <picture>
-        <source srcset="./hero.webp" type="image/webp">
-        <img src="./hero.png" alt="인생 한 판 일러스트" width="960" height="1440" fetchpriority="high" decoding="async">
-      </picture>
-    </div>
     <div class="start-top">
       <p class="kicker">한국 인생 시뮬레이터</p>
       <h1>인생 한 판</h1>
       <p class="sub">태어나서 죽을 때까지, 선택은 당신 몫</p>
       <div class="rule thick"></div>
       <div class="rule"></div>
+    </div>
+    <div class="hero">
+      <picture>
+        <source srcset="./hero.webp" type="image/webp">
+        <img src="./hero.png" alt="인생 한 판 일러스트" width="960" height="1440" fetchpriority="high" decoding="async">
+      </picture>
     </div>
     <div class="start-mid">
       <div class="teaser">
