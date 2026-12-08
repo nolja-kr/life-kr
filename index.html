@@ -450,6 +450,28 @@ hr.hair{border:none;border-top:1px solid var(--line);margin:20px 0}
 .modal-stats .st-v{font-size:15px}
 .modal-foot{margin:12px 0 0;font-size:11px;color:#9A9081}
 
+/* ---------- 오류 제보·문의 모달 ---------- */
+.fb-card{padding:22px 18px 18px}
+.fb-kicker{font-size:10.5px;font-weight:800;letter-spacing:.16em;color:var(--accent);margin:0 0 6px}
+.fb-title{font-family:var(--font-display);font-weight:400;font-size:22px;line-height:1.2;margin:0 0 6px;word-break:keep-all}
+.fb-sub{font-size:12.5px;color:var(--sub);margin:0 0 14px;line-height:1.5;word-break:keep-all}
+.fb-types{display:flex;gap:6px;margin:0 0 14px}
+.fb-type{flex:1;font:inherit;font-size:13px;font-weight:700;color:#5C5346;background:#FFFDF7;border:1.5px solid var(--line-2);border-radius:12px;padding:9px 6px;min-height:42px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.fb-type.on{background:linear-gradient(180deg,#241E16,#14100B);border-color:#14100B;color:#FFF8EA;box-shadow:0 8px 18px -14px rgba(20,12,4,.9)}
+.fb-label{display:block;font-size:11.5px;font-weight:800;color:#5C5346;margin:0 0 5px;letter-spacing:.02em;text-align:left}
+.fb-label span{font-weight:700;color:#A79A86;margin-left:3px}
+.fb-input{display:block;width:100%;font:inherit;font-size:14.5px;color:var(--ink);background:#FFFDF8;border:1.5px solid var(--line-2);border-radius:13px;padding:11px 12px;margin:0 0 12px;resize:vertical;line-height:1.55}
+textarea.fb-input{min-height:104px}
+.fb-input::placeholder{color:#B3A793}
+.fb-input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(192,71,44,.12)}
+.fb-hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none}
+.fb-status{display:none;font-size:12.5px;line-height:1.5;margin:0 0 10px;word-break:keep-all;font-weight:700}
+.fb-status.on{display:block}
+.fb-status.ok{color:var(--good)}
+.fb-status.fail{color:var(--bad)}
+.fb-note{font-size:11px;color:#9A9081;line-height:1.5;margin:10px 0 0;text-align:left}
+.fb-link{font-size:12.5px}
+
 /* ---------- 엔딩: 초상 + 전성기 + 연대기 ---------- */
 .end-portrait{position:relative;flex:0 0 auto;width:78px;height:94px;border-radius:15px;overflow:hidden;border:1px solid #DCCBAE;background:#EFE1C8;box-shadow:0 12px 24px -18px rgba(60,40,10,.9)}
 .end-portrait svg,.end-portrait img{position:absolute;inset:0;display:block;width:100%;height:100%}
@@ -548,6 +570,7 @@ hr.hair{border:none;border-top:1px solid var(--line);margin:20px 0}
     <div class="start-foot">
       <p class="tiny muted">한 판 5~10분 · 15세 이용가</p>
       <p class="tiny muted">모든 기록은 이 브라우저에만 저장됩니다</p>
+      <div><button id="btn-fb-start" class="linkish fb-link" type="button">🐛 오류 제보 / 문의</button></div>
     </div>
   </section>
 
@@ -629,6 +652,7 @@ hr.hair{border:none;border-top:1px solid var(--line);margin:20px 0}
     </div>
     <hr class="hair">
     <p class="tiny muted">실제 인물·단체와 무관한 가상 이야기입니다. 15세 이용가.<br>선택과 기록은 이 브라우저에만 남습니다.</p>
+    <div style="text-align:center;margin-top:6px"><button id="btn-fb-end" class="linkish fb-link" type="button">🐛 오류 제보 / 문의</button></div>
   </section>
 
   <section id="s-past" class="screen scroll" aria-label="전생 기록">
@@ -655,6 +679,28 @@ hr.hair{border:none;border-top:1px solid var(--line);margin:20px 0}
         <p class="modal-body" id="modal-body">—</p>
         <div class="modal-stats" id="modal-stats"></div>
       </div>
+    </div>
+  </div>
+
+  <div class="modal" id="fbmodal" role="dialog" aria-modal="true" aria-label="오류 제보 / 문의" aria-hidden="true">
+    <div class="modal-card fb-card">
+      <button class="modal-x" id="btn-fb-x" type="button" aria-label="닫기">✕</button>
+      <p class="fb-kicker">오류 제보 / 문의</p>
+      <h3 class="fb-title">불편한 점을 알려 주세요</h3>
+      <p class="fb-sub">보내 주신 내용은 이 게임을 만든 사람에게 그대로 전달됩니다.</p>
+      <div class="fb-types" id="fb-types" role="group" aria-label="유형">
+        <button type="button" class="fb-type on" data-cat="오류 신고" aria-pressed="true">오류 신고</button>
+        <button type="button" class="fb-type" data-cat="건의·의견" aria-pressed="false">건의·의견</button>
+        <button type="button" class="fb-type" data-cat="기타" aria-pressed="false">기타</button>
+      </div>
+      <label class="fb-label" for="fb-message">내용 <span>필수</span></label>
+      <textarea id="fb-message" class="fb-input" maxlength="2000" placeholder="어떤 화면에서 무엇이 잘못됐는지 적어 주세요.&#10;예: 30세쯤 선택지가 안 눌러져요"></textarea>
+      <label class="fb-label" for="fb-contact">연락처 <span>선택</span></label>
+      <input id="fb-contact" class="fb-input" type="text" inputmode="email" autocomplete="email" maxlength="120" placeholder="답장 받을 이메일 (없어도 됩니다)">
+      <input id="fb-website" class="fb-hp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <p class="fb-status" id="fb-status" role="status" aria-live="polite"></p>
+      <button class="btn primary" id="btn-fb-send" type="button" style="width:100%">보내기</button>
+      <p class="fb-note">지금 화면·나이·성별 같은 진행 정보가 함께 전달됩니다. 이름이나 연락처는 적지 않아도 됩니다.</p>
     </div>
   </div>
 
@@ -2714,6 +2760,93 @@ function isAvModalOpen(){
   return !!(m && m.classList.contains('on'));
 }
 
+/* ---------- 오류 제보·문의 ---------- */
+var FB_API = 'https://script.google.com/macros/s/AKfycbxrjS8MI8ExmTMCrwdV4gkDFpEtZ1DvcDg53ARJGDFlAp-cQmmdc3_Og22ys5t8xhXUuQ/exec';
+var FB_VERSION = '2026.12.08';
+var fbCat = '오류 신고';
+function isFeedbackOpen(){
+  var m = $('fbmodal');
+  return !!(m && m.classList.contains('on'));
+}
+function openFeedback(){
+  var m = $('fbmodal');
+  if(!m) return;
+  if(isAvModalOpen()) closeAvModal();
+  var st = $('fb-status');
+  st.className = 'fb-status'; st.textContent = '';
+  $('btn-fb-send').textContent = '보내기';
+  $('btn-fb-send').disabled = false;
+  m.classList.add('on');
+  m.setAttribute('aria-hidden','false');
+  setTimeout(function(){ try{ $('fb-message').focus(); }catch(e){} }, 80);
+}
+function closeFeedback(){
+  var m = $('fbmodal');
+  if(!m) return;
+  m.classList.remove('on');
+  m.setAttribute('aria-hidden','true');
+}
+function fbDebug(){
+  var ids = ['s-start','s-birth','s-life','s-end','s-past'], scr = '', i;
+  for(i=0;i<ids.length;i++){
+    var el = $(ids[i]);
+    if(el && el.classList.contains('on')) scr = ids[i];
+  }
+  var d = { v: FB_VERSION, screen: scr, births: birthCount };
+  if(S){
+    d.age = S.age; d.year = S.year; d.gender = S.p.gender;
+    d.dead = !!S.dead;
+    d.wishLeft = wishState().count;
+    d.wishUsed = (S.wish && S.wish.used) || 0;
+    d.wishActive = !!(S.wish && S.wish.active);
+  }
+  d.viewport = window.innerWidth + 'x' + window.innerHeight;
+  d.ua = String(navigator.userAgent || '').slice(0, 170);
+  return d;
+}
+function sendFeedback(){
+  var msgEl = $('fb-message'), contactEl = $('fb-contact');
+  var msg = (msgEl.value || '').replace(/\s+$/g, '');
+  var contact = (contactEl.value || '').replace(/\s+$/g, '');
+  var st = $('fb-status'), btn = $('btn-fb-send');
+  function say(kind, text){
+    st.className = 'fb-status' + (kind ? ' on ' + kind : '');
+    st.textContent = text || '';
+  }
+  if(msg.length < 5){ say('fail','내용을 5자 이상 적어 주세요.'); try{ msgEl.focus(); }catch(e){} return; }
+  if(contact && contact.indexOf('@') < 1){ say('fail','연락처는 이메일 형식으로 적어 주시거나 비워 두세요.'); try{ contactEl.focus(); }catch(e){} return; }
+  btn.disabled = true;
+  btn.textContent = '보내는 중…';
+  say('', '');
+  fetch(FB_API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({
+      category: fbCat,
+      message: msg,
+      contact: contact,
+      website: $('fb-website').value,
+      meta: fbDebug()
+    })
+  }).then(function(r){ return r.json(); }).then(function(res){
+    if(res && res.ok){
+      msgEl.value = '';
+      contactEl.value = '';
+      say('ok','접수되었습니다. 알려 주셔서 감사합니다.');
+      btn.textContent = '보내기';
+      setTimeout(closeFeedback, 1800);
+    } else {
+      say('fail','보내지 못했습니다. 잠시 후 다시 보내 주세요.');
+      btn.textContent = '다시 보내기';
+    }
+    btn.disabled = false;
+  }).catch(function(){
+    say('fail','보내지 못했습니다. 연결을 확인한 뒤 다시 보내 주세요.');
+    btn.textContent = '다시 보내기';
+    btn.disabled = false;
+  });
+}
+
 function renderAll(){
   if(!S) return;
   renderAvatar(); renderHud(); renderStats(); renderTurn(); renderChoices(); renderWish();
@@ -3017,8 +3150,26 @@ function init(){
   $('btn-past-back').addEventListener('click', function(){
     if(S && S.dead) showScreen('end'); else if(S) showScreen('life'); else { refreshStart(); showScreen('start'); }
   });
+  $('btn-fb-start').addEventListener('click', openFeedback);
+  $('btn-fb-end').addEventListener('click', openFeedback);
+  $('btn-fb-x').addEventListener('click', closeFeedback);
+  $('btn-fb-send').addEventListener('click', sendFeedback);
+  $('fbmodal').addEventListener('click', function(e){ if(e.target === this) closeFeedback(); });
+  var fbTypes = $('fb-types').querySelectorAll('.fb-type');
+  for(var fbi=0; fbi<fbTypes.length; fbi++){
+    fbTypes[fbi].addEventListener('click', function(){
+      fbCat = this.getAttribute('data-cat') || '기타';
+      var all = $('fb-types').querySelectorAll('.fb-type'), j;
+      for(j=0;j<all.length;j++){
+        var on = all[j] === this;
+        all[j].className = 'fb-type' + (on ? ' on' : '');
+        all[j].setAttribute('aria-pressed', on ? 'true' : 'false');
+      }
+    });
+  }
   document.addEventListener('keydown', function(e){
     if(e.key === 'Escape'){
+      if(isFeedbackOpen()){ closeFeedback(); return; }
       if(isAvModalOpen()){ closeAvModal(); return; }
       closePeek();
       return;
