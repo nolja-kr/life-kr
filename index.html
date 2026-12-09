@@ -4166,9 +4166,14 @@ var EVENTS = [
        ? '3년 만에 붙었다. 합격자 명단에 내 이름이 있었다. 아버지가 명단을 세 번 확인했다.'
        : '또 떨어졌다. 편의점 알바를 하면서 다음 시험을 준비했다. 그해를 3년 했다.';
    }},
-  {label:'하고 싶은 일을 한다', e:{happy:6,know:-2},
-   fn:function(s){ s.job = Math.random() < 0.5 ? JOBS.shop : JOBS.free; s.flags.got = 'own'; },
-   r:'작은 가게를 열었다. 첫 달 매출이 82만 원이었다. 계산기를 두드리다가 웃었다. 웃을 수밖에 없었다.'}
+  {label:'하고 싶은 일을 한다', e:{happy:6,know:-2}, outcomes:[
+    {w:30, e:{money:1200,happy:6,health:-3}, fn:function(s){ s.job = JOBS.shop; s.flags.got = 'own'; s.flags.ownOk = 1; },
+     r:'작은 가게를 열었다. 3년째 되는 해에 자리가 났다. 단골이 생기고, 직원을 하나 두게 됐다.'},
+    {w:45, e:{happy:3,health:-2}, fn:function(s){ s.job = (Math.random() < 0.5 ? JOBS.shop : JOBS.free); s.flags.got = 'own'; },
+     r:'첫 달 매출이 82만 원이었다. 계산기를 두드리다가 웃었다. 웃을 수밖에 없었다.'},
+    {w:25, e:{money:-800,happy:-6,health:-3}, fn:function(s){ s.job = {title:'무직', inc:0}; s.flags.got = 'fail'; },
+     r:'1년 반 만에 문을 닫았다. 남은 것은 원상복구비 청구서와, 손님이 적어 준 쪽지 다섯 장이었다.'}
+   ]}
  ]},
 
 {id:'t_first_salary', ageMin:18, ageMax:30, weight:14, cond:function(s){ return isEmployee(s) && !s.flags.firstPay; },
@@ -4854,10 +4859,20 @@ EVENTS = EVENTS.concat([
 {id:'t_blind1', ageMin:24, ageMax:30, weight:9, cond:function(s){ return !s.flags.partner && !s.flags.married; },
  text:'선배가 소개를 해 준다고 했다. 약속 장소는 강남의 커피숍. 나는 이십 분 먼저 도착해서 메뉴를 세 번 봤다.',
  choices:[
-  {label:'편하게 이야기한다', e:{rel:5,happy:4,money:-4}, flags:{partner:1}, tally:{social:1},
-   r:'어색한 건 처음 십 분뿐이었다. 두 시간을 앉아 있었다. 헤어질 때 다음 주에 또 보자는 말이 나왔다.'},
-  {label:'잘 보이려고 애쓴다', e:{rel:-2,happy:-3,money:-6}, tally:{social:1},
-   r:'준비한 이야기를 다 했다. 상대는 고개만 끄덕였다. 집에 오는 길에 대화를 다시 떠올려 봤다.'},
+  {label:'편하게 이야기한다', tally:{social:1}, outcomes:[
+    {w:52, e:{rel:5,happy:4,money:-4}, flags:{partner:1},
+     r:'어색한 건 처음 십 분뿐이었다. 두 시간을 앉아 있었다. 헤어질 때 다음 주에 또 보자는 말이 나왔다.'},
+    {w:30, e:{rel:2,happy:1,money:-4},
+     r:'대화는 나쁘지 않았는데 집에 오는 길에 답장이 오지 않았다. 사흘 뒤 “좋은 분 만나세요”라는 문자를 받았다.'},
+    {w:18, e:{rel:4,happy:5,money:-4}, flags:{partner:1},
+     r:'별로였는데 상대가 먼저 연락했다. 한 달에 두 번 만나는 사이가 됐다. 처음엔 잘 모르겠다고 생각했었다.'}
+   ]},
+  {label:'잘 보이려고 애쓴다', tally:{social:1}, outcomes:[
+    {w:34, e:{rel:2,happy:-2,money:-8}, flags:{partner:1},
+     r:'준비한 이야기를 다 했다. 상대는 고개만 끄덕였다. 그런데 다음 날 “어제 재밌었어요”라는 문자가 왔다.'},
+    {w:66, e:{rel:-2,happy:-3,money:-6},
+     r:'준비한 이야기를 다 했다. 상대는 고개만 끄덕였다. 집에 오는 길에 대화를 다시 떠올려 봤다.'}
+   ]},
   {label:'중간에 나온다', e:{happy:-2,know:2}, tally:{home:1}, rec:1,
    r:'화장실 간다고 하고 나왔다. 버스에서 선배에게 미안하다고 문자를 보냈다. 답장은 “괜찮아”였다.'}
  ]},
@@ -4865,8 +4880,14 @@ EVENTS = EVENTS.concat([
 {id:'t_blind2', ageMin:25, ageMax:33, weight:8, cond:function(s){ return !s.flags.partner && !s.flags.married; },
  text:'이번이 올해 네 번째 소개팅이다. 상대도 아마 그럴 것이다. 서로 그걸 알고 있어서 첫마디가 조금 빨랐다.',
  choices:[
-  {label:'솔직하게 말한다', e:{rel:6,happy:5}, flags:{partner:1}, tally:{social:1},
-   r:'“저 요즘 소개팅을 많이 다녀요.” 상대가 웃었다. “저도요.” 그 웃음에서 이야기가 시작됐다.'},
+  {label:'솔직하게 말한다', tally:{social:1}, outcomes:[
+    {w:55, e:{rel:6,happy:5}, flags:{partner:1},
+     r:'“저 요즘 소개팅을 많이 다녀요.” 상대가 웃었다. “저도요.” 그 웃음에서 이야기가 시작됐다.'},
+    {w:27, e:{rel:2,happy:-2},
+     r:'솔직한 건 좋았는데 상대가 조금 조심스러워졌다. 두 시간을 이야기하고 헤어졌다. 연락은 오지 않았다.'},
+    {w:18, e:{rel:7,happy:6,know:2}, flags:{partner:1},
+     r:'실수담까지 다 털어놨다. 상대가 자기 이야기를 더 많이 했다. 그날 밤 열두 시까지 문자를 했다.'}
+   ]},
   {label:'조건부터 확인한다', e:{know:2,rel:1,happy:-1}, tally:{social:1},
    r:'직업, 나이, 사는 곳, 부모님 형편까지 물었다. 상대도 같은 걸 물었다. 서류 심사 같은 한 시간이었다.'},
   {label:'이번에도 혼자 가기로 한다', e:{happy:1,know:2}, tally:{home:1}, rec:1,
