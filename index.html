@@ -2598,11 +2598,11 @@ function advance(){
   /* 은둔·대인기피 상태: 영양·생활비·병세가 바닥나면 방 안에서 급사한다. */
   if(isHiding()){
     var hp = 0;
-    if(S.stats.health <= 32) hp += (33 - S.stats.health) * 0.010;
-    if(S.money <= 0) hp += Math.min(0.16, (-S.money) / 8000);
-    if(!S.job || !(S.job.inc > 0)) hp += 0.012;
-    if((S.recluse || 0) >= 5) hp += 0.02;
-    if(S.stats.health <= 10) hp += 0.15;
+    if(S.stats.health <= 26) hp += (27 - S.stats.health) * 0.008;
+    if(S.money <= 0) hp += Math.min(0.10, (-S.money) / 12000);
+    if(!S.job || !(S.job.inc > 0)) hp += 0.008;
+    if((S.recluse || 0) >= 5) hp += 0.015;
+    if(S.stats.health <= 12) hp += 0.10;
     if(S.stats.health <= 5 || S.money <= -900){ die(pick(HIDING_DEATH)); return; }
     if(Math.random() < hp){ die(pick(HIDING_DEATH)); return; }
   }
