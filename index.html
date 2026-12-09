@@ -1177,29 +1177,48 @@ function portraitBody(body, money){
   if((money||0) >= 25000) b.rich = Math.max(b.rich, 7);
   return b;
 }
-/* 성별·나이대·외형 축 + 진행 상황(직업·복무·무대·혼인)으로 일러스트 키를 고른다.
-   같은 나이대에서도 축에 따라 헤어·분위기가 다른 그림이 나오도록 우선순위를 둔다.
-   ctx: {job, milAt, stage, married, kid} — 없으면 나이·외형만으로 고른다. */
+/* 성별·나이대·외형 축 + 진행 상황(직업·복무·무대·혼인·육아·은둔)으로 일러스트 키를 고른다.
+   같은 나이대에서도 축과 선택의 누적(tally)에 따라 헤어·옷·분위기가 다른 그림이 나오도록 우선순위를 둔다.
+   ctx: {job, inc, milAt, stage, married, kid, partner, edu, home, phobia, tally, know}
+   — 없으면 나이·외형만으로 고른다. */
 function pickPortrait(p, age, body, warLeft, ctx){
   var F = !!p && p.gender === '여';
   var b = avBody(body), a = avCl(+(age||0), 0, 110), vet = !!warLeft;
-  var c = ctx || {};
+  var c = ctx || {}, tl = c.tally || {};
   /* 17~19세에 이미 직장인(특성화고 취업반·고졸 취업)이면 교복 초상을 쓰지 않는다. */
   var worker = !!c.job && a >= 16 && a <= 19 && c.edu !== '4년제' && c.edu !== '전문대';
   /* 현역·장교 복무 중(입대 후 2년)은 군인 초상. 산업기능요원은 제외. */
   var serving = !!(c.milAt && a - c.milAt >= 0 && a - c.milAt <= 2);
   /* 직업군인(학군·사관·부사관)은 전역 전까지 계급에 맞는 제복 초상을 쓴다. */
   var milOn = !!(c.milCareer && !c.milVet && a >= (c.milAt || 0) && a <= 55);
+  /* 방에 머무는 삶(은둔 단계·대인기피·집콕 선택 누적)은 실내복 초상을 먼저 쓴다. */
+  var shut = !!(c.phobia || (c.home || 0) >= 3 || (tl.home || 0) >= 4);
+  /* 공부형: 외형 축 smart 또는 지식 수치가 높고, 아직 학생·구직 쪽일 때. */
+  var studious = !!(b.smart >= 5 || (c.know || 0) >= 66);
+  var dating = !!(c.partner && !c.married);
+  var parent = !!c.kid;
+  var streamOn = !!(c.stream === 'on' || c.stream === 'hit' || c.stream === 'mid');
+  /* 수입이 있는 직업만 '직장인 초상'을 쓴다. 무직·수급은 방 안 초상으로 간다. */
+  var working = !!(c.job && (c.inc || 0) > 0);
   if(F){
     if(a <= 3)  return 'f_baby';
     if(a <= 12) return 'f_kid';
     if(milOn) return a <= 29 ? 'f_20_officer' : 'f_30_officer';
-    if(a <= 19) return worker ? 'f_20_normal' : 'f_teen';
-    if(a <= 29){
-      if(b.glam >= 6) return 'f_20_glam';
+    if(a <= 19){
+      if(worker) return 'f_20_office';
+      if(studious) return 'f_teen_study';
+      if(dating || (tl.social || 0) >= 2) return 'f_teen_casual';
+      return 'f_teen';
+    }
+    if(c.pol && a >= 24 && a <= 62) return 'f_30_suit';
+    if(shut && a <= 49) return a <= 29 ? 'f_20_home' : (a <= 39 ? 'f_30_home' : 'f_40_home');
+    if(streamOn && a <= 39) return b.glam >= 5 ? 'f_20_glam' : 'f_20_casual';    if(a <= 29){
       if(c.stage && b.slim >= 5) return 'f_20_ballet';
-      if(b.muscle >= 5 || (b.muscle >= 4 && b.fat <= 3)) return 'f_20_fit';
-      if(b.slim >= 6) return 'f_20_fit';
+      if(b.muscle >= 6) return 'f_20_fit';
+      if(b.glam >= 6) return 'f_20_glam';
+      if(working) return 'f_20_office';
+      if(studious) return 'f_20_study';
+      if(dating || parent) return 'f_20_casual';
       if(b.tough >= 5) return 'f_30_gang';
       return 'f_20_normal';
     }
@@ -1207,7 +1226,9 @@ function pickPortrait(p, age, body, warLeft, ctx){
       if(b.tough >= 5) return 'f_30_gang';
       if(c.stage && b.slim >= 5) return 'f_20_ballet';
       if(b.glam >= 7) return 'f_20_glam';
-      if(b.muscle >= 5) return 'f_20_fit';
+      if(b.muscle >= 6) return 'f_20_fit';
+      if(parent) return 'f_30_mom';
+      if(working) return (c.inc >= 4200) ? 'f_30_suit' : 'f_30_office';
       if(b.smart >= 6) return 'f_30_nerd';
       return 'f_30_suit';
     }
@@ -1222,19 +1243,32 @@ function pickPortrait(p, age, body, warLeft, ctx){
   if(milOn) return 'm_30_officer';
   if(vet && a >= 18 && a <= 45) return 'm_30_war';
   if(serving) return 'm_30_war';
-  if(a <= 19) return worker ? 'm_20_normal' : 'm_teen';
+  if(a <= 19){
+    if(worker) return 'm_20_office';
+    if(studious) return 'm_teen_study';
+    if(dating || (tl.social || 0) >= 2) return 'm_teen_casual';
+    return 'm_teen';
+  }
+  if(c.pol && a >= 24 && a <= 62) return 'm_30_rich';
+  if(shut && a <= 49) return a <= 29 ? 'm_20_home' : (a <= 39 ? 'm_30_home' : 'm_40_home');
+  if(streamOn && a <= 39) return 'm_20_casual';
   if(a <= 29){
-    if(b.muscle >= 5 || (b.muscle >= 4 && b.fat <= 3)) return 'm_20_fit';
+    if(b.muscle >= 6) return 'm_20_fit';
     if(c.stage && b.slim >= 5) return 'm_20_ballet';
+    if(working) return 'm_20_office';
+    if(studious) return 'm_20_study';
     if(b.tough >= 6) return 'm_30_gang';
+    if(dating) return 'm_20_casual';
     return 'm_20_normal';
   }
   if(a <= 39){
     if(b.tough >= 5) return 'm_30_gang';
     if(b.rich >= 6) return 'm_30_rich';
-    if(b.smart >= 6) return 'm_30_nerd';
+    if(parent) return 'm_30_dad';
+    if(working && b.smart >= 6) return 'm_30_nerd';
+    if(working) return (c.inc >= 4200) ? 'm_30_rich' : 'm_30_office';
     if(b.muscle >= 6) return 'm_20_fit';
-    if(c.stage && b.slim >= 5) return 'm_20_ballet';
+    if(b.smart >= 6) return 'm_30_nerd';
     return 'm_20_normal';
   }
   if(a <= 59){
@@ -1257,11 +1291,18 @@ function portraitCtx(){
     stage: !!S.flags.stage,
     married: !!S.flags.married,
     kid: !!(S.flags.kidBorn || S.flags.kid),
-    edu: S.flags.edu || ''
+    edu: S.flags.edu || '',
+    partner: !!S.flags.partner,
+    home: S.recluse || 0,
+    phobia: !!S.flags.phobia,
+    pol: S.flags.pol || '',
+    stream: S.flags.stream || '',
+    know: S.stats ? S.stats.know : 0,
+    tally: S.tally || {}
   };
 }
 /* SVG는 일러스트가 로드되지 않을 때 뒤에 남는 안전판으로 함께 둔다. */
-var ASSET_V = '?v=2';  /* 그림을 갈아 끼울 때 캐시를 비우는 버전 */
+var ASSET_V = '?v=3';  /* 그림을 갈아 끼울 때 캐시를 비우는 버전 */
 function portraitImg(key){
   return '<img src="portraits/'+key+'.webp'+ASSET_V+'" alt="" decoding="async">';
 }
@@ -1769,7 +1810,9 @@ function recordEra(){
       body:avBody(S.body), money:Math.round(S.money), vet:!!S.flags.milWar, gender:S.p.gender,
       job:S.job?S.job.title:'', milAt:S.flags.milAt||0, stage:!!S.flags.stage,
       milCareer:isMilCareer(S)?1:0, milVet:S.flags.milVet?1:0, commAt:S.flags.commAt||0,
-      married:!!S.flags.married, kid:!!(S.flags.kidBorn||S.flags.kid), edu:S.flags.edu||''
+      married:!!S.flags.married, kid:!!(S.flags.kidBorn||S.flags.kid), edu:S.flags.edu||'',
+      partner:!!S.flags.partner, home:S.recluse||0, phobia:!!S.flags.phobia,
+      pol:S.flags.pol||'', stream:S.flags.stream||'',      know:Math.round(S.stats.know), tally:JSON.parse(JSON.stringify(S.tally||{}))
     };
   }
 }
@@ -1813,7 +1856,9 @@ function endLookHTML(age, body, stats, money, vet, ctx){
 function eraCtx(b){
   if(!b) return {};
   return {job:b.job||'', milAt:b.milAt||0, stage:!!b.stage, married:!!b.married,
-          kid:!!b.kid, edu:b.edu||'', milCareer:!!b.milCareer, milVet:!!b.milVet, commAt:b.commAt||0};
+          kid:!!b.kid, edu:b.edu||'', milCareer:!!b.milCareer, milVet:!!b.milVet, commAt:b.commAt||0,
+          partner:!!b.partner, home:b.home||0, phobia:!!b.phobia, know:b.know||0, tally:b.tally||{},
+          pol:b.pol||'', stream:b.stream||''};
 }
 function renderEndExtras(){
   var por=$('end-portrait');
@@ -2133,7 +2178,7 @@ function toggleWish(){
     if(st.count < 1){ announce('쓸 수 있는 소원권이 없습니다.'); renderWish(); return; }
     st.count -= 1; saveWish(st);
     S.wish.active = true;
-    announce('소원권을 켰습니다. 이번 선택의 결과가 좋은 쪽으로 바뀝니다.');
+    announce('소원권을 켰습니다. 이번에 고른 선택이 실패·급사 없이 가장 잘 풀립니다.');
   }
   renderWish();
 }
@@ -2198,7 +2243,7 @@ function renderWish(){
   if(act){
     html = '<button type="button" class="wish-btn on" id="btn-wish-use"><span>🪄 소원권 사용 중</span><span class="wc">누르면 취소</span></button>';
   } else if(st.count > 0){
-    html = '<button type="button" class="wish-btn" id="btn-wish-use"><span>🪄 소원권 쓰기 (' + st.count + ')</span><span class="wc">좋은 결과로</span></button>';
+    html = '<button type="button" class="wish-btn" id="btn-wish-use"><span>🪄 소원권 쓰기 (' + st.count + ')</span><span class="wc">내 선택이 잘 풀리게</span></button>';
   } else {
     html = '<p class="wish-empty">🪄 소원권 없음 · 엔딩 화면에서 공유하면 1장 받을 수 있어요</p>';
   }
@@ -2309,6 +2354,8 @@ function startLife(p){
     flags: {},
     job: null,
     used: {},
+    recluse: 0,
+    tally: {},
     body: {muscle:0,fat:0,slim:0,glam:0,tough:0,smart:0,rich:0},
     flash: false,
     eras: newEras(),
@@ -2335,6 +2382,45 @@ function startLife(p){
 function head(){
   return S.age + '세 · ' + S.year + '년';
 }
+
+/* ---------- 은둔 · 대인기피 ----------
+   집콕·게임·방송 시청·외출 거절이 쌓이면 S.recluse(0~6)가 올라가고,
+   3단계에서 대인기피증(flags.phobia)이 생긴다. 바깥 선택지는 cond/out으로 막힌다.
+   회복 분기는 recluse를 낮추며, 오래 굳으면(flags.locked) 다시 열리지 않는다. */
+function isPhobic(s){ return !!(s && s.flags && s.flags.phobia); }
+function isRecluse(s){ s = s || S; return !!(s && (s.recluse || 0) >= 3); }
+function isHiding(s){ s = s || S; return !!(s && (isPhobic(s) || isRecluse(s))); }
+function bumpRecluse(n){
+  if(!S) return;
+  S.recluse = avCl((S.recluse || 0) + n, 0, 6);
+  if(S.recluse >= 4 && !S.flags.phobia && S.age >= 16){
+    S.flags.phobia = 1;
+    S.flags.phobiaAt = S.age;
+  }
+  if(S.flags.phobia && S.recluse <= 1){ S.flags.phobia = 0; S.flags.recovered = 1; }
+  /* 대인기피가 몇 해를 넘기면 문은 더 이상 열리지 않는다. */
+  if(S.flags.phobia && !S.flags.locked && S.age - (S.flags.phobiaAt || S.age) >= 4) S.flags.locked = 1;
+}
+function bumpTally(t){
+  if(!S || !t) return;
+  for(var k in t){ if(t.hasOwnProperty(k)) S.tally[k] = (S.tally[k] || 0) + t[k]; }
+}
+/* 대인기피 상태에서 사라지는 바깥 이벤트(소개팅·모임·면접·외출). */
+var OUT_EVENTS = {t_dating:1, t_breakup:1, t_night:1, t_wedding_gift:1, s_marriage:1, s_switch:1,
+  s_weekend:1, s_old_friend:1, s_boss_dinner:1, t_job:1, t_parttime:1, t_jobhunt:1,
+  f_hike:1, x_reunion:1, h_parttime:1, t_groupchat:1, t_mt:1, x_hobby:1, g_friend_death:1};
+/* 방 안에서 급사하는 사인(영양실조·병세 악화·고독사). */
+var HIDING_DEATH = [
+  '몇 일째 제대로 먹지 못했다. 냉장고에는 물병 하나와 말라붙은 소스뿐이었다. 일어나려다 바닥에 손을 짚었고, 그대로 아침이 오지 않았다.',
+  '기침이 오래 갔다. 병원에 갈 사람이 없었고, 갈 힘도 없었다. 마지막으로 본 것은 천장의 얼룩이었다.',
+  '배달 앱의 마지막 주문은 11일 전이었다. 문을 두드린 사람은 택배기사뿐이었고, 나는 대답하지 않았다.',
+  '몸이 무거워져 침대에서 나오지 못했다. 물컵이 손 닿지 않는 곳에 있었다. 옆집에서는 그날도 드라마를 봤다.'
+];
+/* 대인기피로 모든 선택지가 막혔을 때 남는 단 한 가지. */
+var FROZEN_CHOICE = [
+  {label:'문고리를 잡았다가 놓았다', e:{happy:-2}, tally:{stay:1}, rec:1,
+   r:'손잡이가 차가웠다. 몇 분을 서 있다가 돌아와 앉았다. 다음에도 그럴 것 같다는 걸 알았다.'}
+];
 
 function addEntry(header, lines, kind){
   S.entries.push({age: S.age, year: S.year, header: header, lines: lines, kind: kind || 'event'});
@@ -2397,13 +2483,20 @@ function settle(){
     if(S.job && S.job.inc > 0){
       var save = Math.round(S.job.inc * (S.flags.kid ? 0.28 : 0.38));
       S.money += save;
-    } else if(!S.flags.student){
+    } else if(!S.flags.student && !S.flags.neet){
       S.money -= 420;
     }
+    if(S.flags.neet) S.money += 300;
     if(S.flags.married) S.money -= 260;
     if(S.flags.kid) S.money -= 380 * Math.min(S.flags.kid, 3);
+    /* 방에 머무는 삶은 몸과 사람이 같이 야위어 간다. */
+    if(isHiding()){
+      S.stats.health -= 0.5;
+      S.stats.rel -= 1.4;
+      if(S.money <= 0) S.stats.health -= 0.9;
+    }
   }
-  if(a === 29 && !S.job && !S.flags.quit){
+  if(a === 29 && !S.job && !S.flags.quit && !S.flags.neet && !isHiding(S)){
     S.job = {title:'중소기업 사원', inc:3000};
     addEntry(head(), ['결국 어딘가에 들어갔다. 사원증에 이름이 인쇄됐다. 3년 걸렸다.']);
   }
@@ -2413,6 +2506,15 @@ function settle(){
     S.flags.edu = S.flags.edu || '';
     addEntry(head(), ['정년이 왔다. 출입증을 반납했다. 카드가 안 찍히는 게 이상했다.']);
   }
+  /* 돌잡이 운명은 오래 작지만 꾸준하게 걸린다. */
+  if(a >= 20){
+    if(S.flags.fateMoney === 'rich') S.money += 130;
+    else if(S.flags.fateMoney === 'broke') S.money -= 110;
+  }
+  if(S.flags.fateBody === 'weak' && a >= 25) S.stats.health -= 0.2;
+  if(S.flags.fateBody === 'long' && a >= 25) S.stats.health += 0.12;
+  if(S.flags.fateStudy === 'good' && a >= 13 && a <= 26) S.stats.know += 0.5;
+  if(S.stats.health > 92) S.stats.health = 92;
   S.money = Math.round(S.money);
   for(var k in S.stats){ S.stats[k] = clamp(Math.round(S.stats[k]*10)/10, 0, 100); }
 }
@@ -2473,6 +2575,8 @@ function pickEvent(){
     if(S.used[e.id]) continue;
     if(S.age < e.ageMin || S.age > e.ageMax) continue;
     if(e.cond && !e.cond(S)) continue;
+    /* 대인기피 상태에서는 소개팅·모임·면접·나들이 사건 자리가 비어 버린다. */
+    if(isPhobic(S) && OUT_EVENTS[e.id]) continue;
     var w = e.weight || 1;
     pool.push({e:e, w:w}); total += w;
   }
@@ -2491,11 +2595,24 @@ function advance(){
 
   if(S.age >= 100){ die(); return; }
   if(Math.random() < deathRisk()){ die(); return; }
+  /* 은둔·대인기피 상태: 영양·생활비·병세가 바닥나면 방 안에서 급사한다. */
+  if(isHiding()){
+    var hp = 0;
+    if(S.stats.health <= 32) hp += (33 - S.stats.health) * 0.010;
+    if(S.money <= 0) hp += Math.min(0.16, (-S.money) / 8000);
+    if(!S.job || !(S.job.inc > 0)) hp += 0.012;
+    if((S.recluse || 0) >= 5) hp += 0.02;
+    if(S.stats.health <= 10) hp += 0.15;
+    if(S.stats.health <= 5 || S.money <= -900){ die(pick(HIDING_DEATH)); return; }
+    if(Math.random() < hp){ die(pick(HIDING_DEATH)); return; }
+  }
 
   var ev = pickEvent(), lines, i;
   if(ev){
     S.used[ev.id] = 1;
     if(ev.fn) ev.fn(S);
+    if(ev.rec) bumpRecluse(ev.rec);
+    if(ev.tally) bumpTally(ev.tally);
     var txt = typeof ev.text === 'function' ? ev.text(S) : ev.text;
     lines = Array.isArray(txt) ? txt : [txt];
     addEntry(head(), lines);
@@ -2508,11 +2625,16 @@ function advance(){
       for(i=0;i<ev.choices.length;i++){
         var c = ev.choices[i];
         if(c.cond && !c.cond(S)) continue;
+        if(c.out && isPhobic(S)) continue;
         chs.push(c);
       }
+      /* 대인기피로 바깥 선택지가 다 막힐 때는 방 안에 머무는 것만 남긴다. */
+      if(!chs.length && isPhobic(S)) chs = FROZEN_CHOICE;
       if(chs.length){
         S.pending = {ev:ev, choices:chs};
         if(autoOn) setAuto(false);
+      } else if(isPhobic(S)) {
+        addEntry(head(), ['방 안에 머물렀다. 할 수 있는 일이 없었다.'], 'note');
       }
     }
   } else {
@@ -2525,6 +2647,38 @@ function advance(){
   scheduleAuto();
 }
 
+/* 선택지 하나에 여러 갈래 결과(outcomes)를 두었을 때 하나를 뽑는다.
+   각 갈래: {w, cond, e, look, flags, job, fn, r, die} — w는 숫자나 함수(S) 가능. */
+function rollOutcome(c){
+  var list = c && c.outcomes, i, ok = [], total = 0, o, w;
+  if(!list || !list.length) return null;
+  for(i=0;i<list.length;i++){
+    o = list[i];
+    if(o.cond && !o.cond(S)) continue;
+    w = (typeof o.w === 'function') ? o.w(S) : (o.w === undefined ? 1 : o.w);
+    if(!(w > 0)) continue;
+    ok.push({o:o, w:w}); total += w;
+  }
+  if(!ok.length) return null;
+  var r = Math.random() * total;
+  for(i=0;i<ok.length;i++){ r -= ok[i].w; if(r <= 0) return ok[i].o; }
+  return ok[ok.length-1].o;
+}
+/* 소원권: 죽는 갈래를 빼고 가장 이득이 큰 갈래를 고른다. */
+function bestOutcome(c){
+  var list = c && c.outcomes, i, o, best = null, bs = -1e9, sum, k;
+  if(!list || !list.length) return null;
+  for(i=0;i<list.length;i++){
+    o = list[i];
+    if(o.cond && !o.cond(S)) continue;
+    sum = 0;
+    if(o.e){ for(k in o.e){ if(o.e.hasOwnProperty(k)) sum += (k === 'money' ? o.e[k] / 100 : o.e[k]); } }
+    if(o.die) sum -= 500;
+    if(sum > bs){ bs = sum; best = o; }
+  }
+  return best;
+}
+
 function choose(i){
   if(!S || !S.pending) return;
   if(autoOn) setAuto(false);
@@ -2532,27 +2686,41 @@ function choose(i){
   if(!c) return;
   var wishing = !!(S.wish && S.wish.active);
   var wishNote = '', crisis = false;
+  var oc = c.outcomes ? (wishing ? bestOutcome(c) : rollOutcome(c)) : null;
+  var eff = (oc && oc.e) ? oc.e : c.e;
 
-  var delta = applyEffects(wishing ? wishEffects(c.e) : c.e);
+  var delta = applyEffects(wishing ? wishEffects(eff) : eff);
   if(c.look) applyLook(c.look);
+  if(oc && oc.look) applyLook(oc.look);
+  if(c.tally) bumpTally(c.tally);
+  if(oc && oc.tally) bumpTally(oc.tally);
   if(c.flags){
     for(var k in c.flags){ if(c.flags.hasOwnProperty(k)) S.flags[k] = c.flags[k]; }
     if(c.flags.war) S.flags.warAge = S.age;
     if(c.flags.mil && c.flags.mil !== '산업') S.flags.milAt = S.age;
   }
+  if(oc && oc.flags){
+    for(var k2 in oc.flags){ if(oc.flags.hasOwnProperty(k2)) S.flags[k2] = oc.flags[k2]; }
+  }
   if(c.job) S.job = c.job;
+  if(oc && oc.job) S.job = oc.job;
   if(c.fn){
     if(wishing) S = wishBestFn(c.fn, S);   /* 확률 분기는 가장 좋은 결과를 고른다 */
     else c.fn(S);
   }
-  var r = typeof c.r === 'function' ? c.r(S) : c.r;
+  if(oc && oc.fn) oc.fn(S);
+  if(c.rec) bumpRecluse(c.rec);
+  if(oc && oc.rec) bumpRecluse(oc.rec);
+  var r = (oc && oc.r) ? (typeof oc.r === 'function' ? oc.r(S) : oc.r)
+        : (typeof c.r === 'function' ? c.r(S) : c.r);
+  if(oc && oc.die) S.instantDeath = oc.die;
 
   if(wishing){
     if(S.instantDeath){ S.instantDeath = null; crisis = true; }
     if(S.flags && S.flags.jail){ S.flags.jail = 0; crisis = true; }
     wishNote = crisis
-      ? '소원권이 위기를 넘겼습니다.'
-      : '소원권으로 결과가 좋은 쪽으로 바뀌었습니다.';
+      ? '소원권으로 위기를 넘겼습니다.'
+      : '소원권으로 고른 선택이 잘 풀렸습니다.';
     S.wish.active = false;
     S.wish.used = (S.wish.used || 0) + 1;
     var wst = wishState(); wst.used = (wst.used || 0) + 1; saveWish(wst);
@@ -2790,22 +2958,25 @@ function renderAvatar(){
 /* ---------- 캐릭터 크게 보기 ---------- */
 function bodySummary(){
   var b = S.body || {}, out = [];
-  if(b.muscle >= 7) out.push('단단한 근육질');
+  if(b.muscle >= 6) out.push('단단한 근육질');
   else if(b.muscle >= 4) out.push('어깨가 넓은 편');
-  if(b.slim >= 7) out.push('마른 체형');
+  if(b.slim >= 6) out.push('마른 체형');
   else if(b.fat >= 7) out.push('푸근한 체형');
   else if(b.fat >= 4) out.push('조금 통통한 체형');
   if(b.glam >= 6) out.push('단장에 공을 들이는 편');
   if(b.tough >= 6) out.push('거친 분위기');
-  if(b.smart >= 6) out.push('지적인 인상');
+  if(b.smart >= 5) out.push('지적인 인상');
   if(b.rich >= 6) out.push('여유 있어 보이는 차림');
+  /* 초상이 실내복으로 바뀌는 상태는 설명도 같이 맞춘다. */
+  if(S.flags && S.flags.phobia) out.unshift('사람을 마주치면 숨이 먼저 가빠진다');
+  else if((S.recluse || 0) >= 3) out.unshift('요즘은 방 안에서 주로 지낸다');
   if(!out.length){
     if(S.age <= 6) out.push('말랑한 볼살');
     else if(S.age <= 19) out.push('평범한 학생 체형');
     else if(S.age >= 65) out.push('세월이 남긴 체형');
     else out.push('특별할 것 없는 체형');
   }
-  return out.join(' · ');
+  return out.slice(0,3).join(' · ');
 }
 function openAvModal(){
   if(!S) return;
@@ -4046,7 +4217,7 @@ var EVENTS = [
   {label:'안 한다', e:{know:3,happy:-1}, r:'아무 일도 없었다. 1년 뒤 그 친구가 조용해졌다. 물어보지 않았다.'}
  ]},
 
-{id:'t_lotto', ageMin:22, ageMax:35, weight:4,
+{id:'t_lotto', ageMin:22, ageMax:35, weight:1.5,
  text:'로또 5등 5000원. 세상이 잠깐 나를 주목했다.', e:{money:1,happy:3}},
 
 {id:'t_burnout', ageMin:26, ageMax:33, weight:8, cond:function(s){ return isEmployee(s); },
@@ -4265,7 +4436,7 @@ EVENTS = EVENTS.concat([
 {id:'g_junior', ageMin:55, ageMax:62, weight:5, cond:function(s){ return isEmployee(s); },
  text:'후배가 내 자리에 앉아 있다. 화가 나야 하는데 대견했다. 그게 더 이상했다.', e:{happy:2,know:2}},
 
-{id:'g_lotto', ageMin:50, ageMax:62, weight:3,
+{id:'g_lotto', ageMin:50, ageMax:62, weight:1,
  text:'로또를 산다. 냉장고에 적힌 번호 다섯 장이 붙어 있다. 올해는 한 장도 안 맞았다.', e:{money:-5,happy:1}},
 
 {id:'g_mom_memory', ageMin:52, ageMax:64, weight:8, cond:function(s){ return !s.flags.momGone; },
@@ -4412,7 +4583,21 @@ var VERDICTS = [
   {c:function(s){ return s.age <= 52; }, t:'짧았다. 대신 급하게 살았다. 아무것도 낭비하지 않았다.'},
   {c:function(s){ return s.flags.track === '특성화'; }, t:'손으로 벌었다. 그 손이 마지막까지 남았다.'},
   {c:function(s){ return s.flags.nomarry; }, t:'하지 않은 선택들을 후회하지 않기로 했다. 그게 제일 어려운 일이었다.'},
-  {c:function(s){ return s.flags.nokid; }, t:'아이가 없어서 명절이 조용했다. 조용한 게 좋았다고 스스로에게 말했다.'}
+  {c:function(s){ return s.flags.nokid; }, t:'아이가 없어서 명절이 조용했다. 조용한 게 좋았다고 스스로에게 말했다.'},
+  {c:function(s){ return !!s.flags.president; }, t:'전국이 이름을 알았다. 마지막에 남은 것은 그 방의 조용함이었다.'},
+  {c:function(s){ return s.flags.pol === 'assembly' || s.flags.pol === 'gov' || s.flags.pol === 'minister' || s.flags.pol === 'local'; },
+   t:'연설은 짧았고 악수는 길었다. 그 둘로 표가 만들어진다는 걸 알게 됐다.'},
+  {c:function(s){ return s.flags.pol === 'party' || s.flags.pol === 'aide' || s.flags.pol === 'ngo'; },
+   t:'권력 옆자리에 오래 앉아 있었다. 그 자리에서도 바뀌는 게 있었다.'},
+  {c:function(s){ return s.flags.stream === 'hit'; }, t:'방 안에서 시작한 일이 방 밖으로 나를 꺼냈다. 카메라는 끝까지 켜 두었다.'},
+  {c:function(s){ return s.flags.stream === 'mid' || s.flags.stream === 'dead' || s.flags.stream === 'on'; },
+   t:'카메라를 끄면 남는 사람은 없었다. 그래도 그 시간은 내 것이었다.'},
+  {c:function(s){ return (s.tally && s.tally.home >= 6) && !s.flags.married; },
+   t:'집이 세상에서 제일 좋았다. 밥 먹고 게임하고 잤다. 그걸로 충분한 사람도 있다.'},
+  {c:function(s){ return !!s.flags.neet && !s.flags.stream; },
+   t:'큰돈은 못 벌었지만 굶지는 않았다. 누구한테 빚을 진 것도 아니었다.'},
+  {c:function(s){ return !!s.flags.phobia && s.stats.rel < 30; },
+   t:'마지막 몇 년은 방 안에서 지나갔다. 밖은 계속 돌아갔고, 나는 그 소리를 들었다.'}
 ];
 
 var GENERIC_VERDICTS = [
@@ -4436,7 +4621,7 @@ function verdictFor(){
 /* ---------- 외형 루트 · 전쟁 이벤트 ---------- */
 EVENTS = EVENTS.concat([
 
-{id:'m_workout', ageMin:15, ageMax:18, weight:7,
+{id:'m_workout', ageMin:15, ageMax:18, weight:2,
  text:'체육 시간에 줄넘기를 100개 했다. 그날만 운동선수였다. 그런데 거울을 볼 때마다 뭔가 아쉬웠다.',
  choices:[
   {label:'학교 앞 헬스장에 등록한다', e:{health:6,happy:2,money:-15}, look:{muscle:3},
@@ -4447,7 +4632,7 @@ EVENTS = EVENTS.concat([
    r:'그해 여름은 길었다. 20년 뒤 계단에서 숨이 찼을 때 이 여름이 생각났다.'}
  ]},
 
-{id:'m_ballet', ageMin:8, ageMax:13, weight:5,
+{id:'m_ballet', ageMin:8, ageMax:13, weight:1,
  text:'어머니가 발레학원 전단지를 식탁에 올렸다. “몸매 교정에 좋대.” 전단지에는 발끝으로 선 아이가 있었다.',
  choices:[
   {label:'다닌다', e:{happy:3,money:-30,rel:-1}, look:{slim:3,glam:2},
@@ -4456,7 +4641,7 @@ EVENTS = EVENTS.concat([
    r:'어머니는 전단지를 버리지 않고 냉장고에 붙여 두었다. 3년 동안 붙어 있었다.'}
  ]},
 
-{id:'t_workout', ageMin:20, ageMax:29, weight:9,
+{id:'t_workout', ageMin:20, ageMax:29, weight:2,
  text:'집 근처 헬스장 3개월 15만 원. 샤워실이 깨끗하다는 말에 끌렸다. 운동은 안내문에만 있었다.',
  choices:[
   {label:'3대 500을 목표로 한다', e:{health:5,happy:3,money:-45,rel:2}, look:{muscle:4},
@@ -4471,7 +4656,7 @@ EVENTS = EVENTS.concat([
    r:'유튜브를 40개 저장했다. 실제로 한 것은 세 개였다. 그래도 그 세 개는 했다.'}
  ]},
 
-{id:'t_ballet', ageMin:20, ageMax:28, weight:5, cond:function(s){ return !s.flags.stage; },
+{id:'t_ballet', ageMin:20, ageMax:28, weight:1, cond:function(s){ return !s.flags.stage; },
  text:'대학로 작은 극장. 오디션 공고에 “무용수 2명”이라고 적혀 있었다. 지원자는 서른 명이었다.',
  choices:[
   {label:'오디션을 본다', e:{happy:6,health:-3,money:-20,rel:3}, look:{slim:4,glam:4}, flags:{stage:1},
@@ -4480,7 +4665,7 @@ EVENTS = EVENTS.concat([
    r:'주 1회 수업을 10년 다녔다. 무대는 없었지만 몸은 끝까지 예뻤다.'}
  ]},
 
-{id:'t_gang', ageMin:19, ageMax:27, weight:6, cond:function(s){ return !s.flags.dark; },
+{id:'t_gang', ageMin:19, ageMax:27, weight:3, cond:function(s){ return !s.flags.dark; },
  text:'동네 선배가 “한번 나와봐”라고 했다. 목소리가 좋았다. 그 목소리로 사람이 바뀌는 걸 나중에 알았다.',
  choices:[
   {label:'나간다', e:{money:250,rel:3,happy:-2,health:-3}, look:{tough:4,muscle:2}, flags:{dark:1},
@@ -4525,7 +4710,7 @@ EVENTS = EVENTS.concat([
    r:'지출을 아꼈다. 그 돈으로 아이 학원비를 냈다. 거울은 그대로였다.'}
  ]},
 
-{id:'w_war', ageMin:18, ageMax:65, weight:0.5, cond:function(s){ return !s.flags.war; },
+{id:'w_war', ageMin:18, ageMax:55, weight:0.15, cond:function(s){ return !s.flags.war; },
  text:'뉴스 속보가 세 번 반복됐다. 휴대폰이 두 번 울렸고 두 번 다 같은 안내였다. 동네 마트는 라면 앞에서 줄을 섰고, 누군가는 “금방 끝난다”고 했다. 누군가는 아무 말 없이 차 키를 들었다.',
  choices:[
   {label:'소속 부대와 함께 전방에 배치된다', e:{health:-4,rel:4,happy:-2},
@@ -4580,6 +4765,754 @@ EVENTS = EVENTS.concat([
    }}
  ]}
 ]);
+
+/* ============================================================
+   인생 루트 확장 — 학업·취업·소개팅·결혼·육아·재테크·취미
+   (2026-12 추가: 나이대별 사건을 늘려 한 판마다 다른 조합이 나오게 한다)
+   ============================================================ */
+EVENTS = EVENTS.concat([
+
+/* ---------------- 학업 몰입 ---------------- */
+{id:'h_study_plan', ageMin:16, ageMax:18, weight:9,
+ text:'담임이 교탁에 “목표 대학” 종이를 붙였다. 빈칸에 뭘 써야 할지 몰라서 앞사람 종이를 봤다. 앞사람은 이미 세 줄을 썼다.',
+ choices:[
+  {label:'하루 열두 시간 계획표를 짠다', e:{know:6,happy:-4,health:-3}, look:{smart:2}, flags:{studyHabit:1}, tally:{study:1},
+   r:'계획표를 책상에 붙였다. 첫 주에 지킨 건 나흘이었다. 둘째 주에 닷새. 그렇게 1년을 갔다.'},
+  {label:'학원 하나만 더 다닌다', e:{know:4,money:-40,happy:-2}, look:{smart:1},
+   r:'수학만 골랐다. 선생님이 “이 정도면 올라간다”고 했다. 그 말을 믿기로 했다.'},
+  {label:'지금 성적에 맞춘다', e:{happy:3,know:1,rel:2},
+   r:'목표를 낮추니 마음이 편했다. 편한 만큼 덜 올랐다. 그게 나쁘지는 않았다.'}
+ ]},
+
+{id:'h_self_study', ageMin:17, ageMax:19, weight:8,
+ text:'자습실 창가 자리를 잡았다. 앞자리 학생은 새벽 두 시까지 앉아 있었고, 나는 열한 시에 나왔다.',
+ choices:[
+  {label:'새벽까지 남는다', e:{know:5,health:-5,happy:-2}, look:{smart:2}, tally:{study:1},
+   r:'새벽 한 시에 편의점에서 데운 도시락을 먹었다. 그 시간의 복도는 아무 소리도 없었다.'},
+  {label:'열한 시에 끊는다', e:{know:3,health:2,happy:3},
+   r:'집에 와서 한 시간만 더 봤다. 그 한 시간이면 충분했다. 다음 날 수업에 졸지 않았다.'},
+  {label:'친구와 스터디를 만든다', e:{know:4,rel:4,happy:2}, tally:{social:1},
+   r:'셋이 모여 서로 설명해 줬다. 가르치는 쪽이 더 많이 남는다는 걸 그때 알았다.'}
+ ]},
+
+{id:'t_library_seat', ageMin:20, ageMax:23, weight:9, cond:function(s){ return s.flags.edu === '4년제' || s.flags.edu === '전문대'; },
+ text:'도서관 3층 열람실. 자리가 없어서 복도에 앉았다. 옆자리 사람이 “이거 보세요?”라며 전공서적을 건넸다.',
+ choices:[
+  {label:'같이 공부한다', e:{know:5,rel:5,happy:3}, look:{smart:2}, tally:{social:1,study:1},
+   r:'주말마다 얼굴을 봤다. 서로 무슨 과목인지도 몰랐다. 졸업할 때 이름을 처음 물었다.'},
+  {label:'조용한 자리로 옮긴다', e:{know:3,happy:-1},
+   r:'더 안쪽 자리로 갔다. 그 자리에서도 집중은 잘 되지 않았다.'}
+ ]},
+
+{id:'t_gpa', ageMin:21, ageMax:23, weight:8, cond:function(s){ return s.flags.edu === '4년제' || s.flags.edu === '전문대'; },
+ text:'학점이 3.4로 나왔다. 취업 사이트에는 “3.5 이상”이라는 문장이 두 번 인쇄돼 있었다.',
+ choices:[
+  {label:'학점을 끌어올린다', e:{know:5,happy:-3}, look:{smart:2}, tally:{study:1},
+   r:'재수강을 들었다. 교수에게 세 번 찾아갔다. 3.6이 됐다. 그 0.2에 6개월을 썼다.'},
+  {label:'자격증으로 채운다', e:{know:3,money:-15,happy:1}, look:{smart:1},
+   r:'학점은 그대로 두고 관련 자격증을 땄다. 면접에서 그 얘기를 세 번 했다.'},
+  {label:'졸업만 하면 된다', e:{happy:4,rel:3},
+   r:'동아리와 여행을 다녔다. 취업할 때 그 학점이 걸렸다. 후회는 하지 않았다.'}
+ ]},
+
+/* ---------------- 취업 · 직장 ---------------- */
+{id:'t_intern', ageMin:22, ageMax:26, weight:8, cond:function(s){ return !s.job && (s.flags.edu === '4년제' || s.flags.edu === '전문대'); },
+ text:'인턴 공고 여섯 개에 원서를 넣었다. 한 곳에서 연락이 왔다. 월 180만 원, 6개월, 정규직 전환 “가능”.',
+ choices:[
+  {label:'인턴을 한다', e:{know:3,money:60,rel:4,health:-2},
+   fn:function(s){ if(s.stats.know >= 58 && Math.random() < 0.6){ s.job = JOBS.sme; s.flags.internOk = 1; } },
+   r:function(s){
+     return s.flags.internOk
+       ? '6개월 뒤 사원증이 나왔다. 같은 자리, 같은 일, 다른 이름표였다. 사원증 사진은 인턴 때 찍은 걸 그대로 썼다.'
+       : '6개월 뒤 계약이 끝났다. 마지막 날 인사팀이 “좋은 경험이었죠”라고 했다. 명함을 한 장도 못 받았다.';
+   }},
+  {label:'다른 길을 찾는다', e:{know:2,happy:2},
+   r:'인턴은 포기했다. 그 6개월 동안 시험 공부를 했다. 결과는 다음 해에 나왔다.'}
+ ]},
+
+{id:'t_job_fair', ageMin:23, ageMax:29, weight:7, cond:function(s){ return !s.job; },
+ text:'취업박람회. 부스가 사십 개였고, 줄이 긴 곳은 두 곳뿐이었다. 나머지 부스 담당자들은 앉아서 휴대폰을 봤다.',
+ choices:[
+  {label:'줄이 긴 곳에 선다', e:{know:2,happy:-3}, fn:function(s){ s.flags.fairBig = 1; },
+   r:'한 시간 반을 서서 이력서를 냈다. 받은 사람은 세 장을 넘겨보고 “연락드릴게요”라고 했다. 연락은 오지 않았다.'},
+  {label:'한산한 부스부터 돈다', e:{know:3,rel:3}, fn:function(s){ if(Math.random() < 0.35){ s.job = JOBS.sme; } },
+   r:'작은 회사 여섯 곳과 이야기했다. 그중 한 곳이 명함을 줬다. 일주일 뒤 면접 보자는 전화가 왔다.'},
+  {label:'둘러보기만 한다', e:{know:2,happy:-1},
+   r:'기념품으로 볼펜 네 자루와 에코백을 받았다. 집에 와서 가방에 넣어 두었다.'}
+ ]},
+
+{id:'s_new_team', ageMin:31, ageMax:39, weight:7, cond:function(s){ return isEmployee(s); },
+ text:'부서 이동 통보. 하던 일을 접고 새 팀으로 간다. 인수인계는 사흘이었다.',
+ choices:[
+  {label:'새 일을 배운다', e:{know:5,health:-3,happy:1},
+   r:'첫 달에 매뉴얼을 혼자 다 읽었다. 둘째 달에 후배에게 설명했다. 그때부터 이 일이 내 일이 됐다.'},
+  {label:'하던 일을 계속 붙잡는다', e:{happy:-3,rel:-2,money:100},
+   r:'옛 팀 일을 반쯤 계속했다. 두 팀에서 다 필요하다고 했다. 어느 쪽에서도 핵심은 아니었다.'}
+ ]},
+
+/* ---------------- 소개팅 · 연애 ---------------- */
+{id:'t_blind1', ageMin:24, ageMax:30, weight:9, cond:function(s){ return !s.flags.partner && !s.flags.married; },
+ text:'선배가 소개를 해 준다고 했다. 약속 장소는 강남의 커피숍. 나는 이십 분 먼저 도착해서 메뉴를 세 번 봤다.',
+ choices:[
+  {label:'편하게 이야기한다', e:{rel:5,happy:4,money:-4}, flags:{partner:1}, tally:{social:1},
+   r:'어색한 건 처음 십 분뿐이었다. 두 시간을 앉아 있었다. 헤어질 때 다음 주에 또 보자는 말이 나왔다.'},
+  {label:'잘 보이려고 애쓴다', e:{rel:-2,happy:-3,money:-6}, tally:{social:1},
+   r:'준비한 이야기를 다 했다. 상대는 고개만 끄덕였다. 집에 오는 길에 대화를 다시 떠올려 봤다.'},
+  {label:'중간에 나온다', e:{happy:-2,know:2}, tally:{home:1}, rec:1,
+   r:'화장실 간다고 하고 나왔다. 버스에서 선배에게 미안하다고 문자를 보냈다. 답장은 “괜찮아”였다.'}
+ ]},
+
+{id:'t_blind2', ageMin:25, ageMax:33, weight:8, cond:function(s){ return !s.flags.partner && !s.flags.married; },
+ text:'이번이 올해 네 번째 소개팅이다. 상대도 아마 그럴 것이다. 서로 그걸 알고 있어서 첫마디가 조금 빨랐다.',
+ choices:[
+  {label:'솔직하게 말한다', e:{rel:6,happy:5}, flags:{partner:1}, tally:{social:1},
+   r:'“저 요즘 소개팅을 많이 다녀요.” 상대가 웃었다. “저도요.” 그 웃음에서 이야기가 시작됐다.'},
+  {label:'조건부터 확인한다', e:{know:2,rel:1,happy:-1}, tally:{social:1},
+   r:'직업, 나이, 사는 곳, 부모님 형편까지 물었다. 상대도 같은 걸 물었다. 서류 심사 같은 한 시간이었다.'},
+  {label:'이번에도 혼자 가기로 한다', e:{happy:1,know:2}, tally:{home:1}, rec:1,
+   r:'전날 밤에 약속을 취소했다. 이유는 “몸이 안 좋아서”였다. 그날 저녁 혼자 라면을 끓여 먹었다.'}
+ ]},
+
+{id:'t_couple_daily', ageMin:25, ageMax:34, weight:8, cond:function(s){ return !!s.flags.partner && !s.flags.married; },
+ text:'토요일 오후. 만나서 뭘 할지 정하지 않았다. 두 사람 다 “아무거나”라고 했다.',
+ choices:[
+  {label:'영화를 본다', e:{rel:5,happy:5,money:-4},
+   r:'영화는 별로였는데 둘 다 재밌다고 했다. 나오는 길에 서로 그 장면을 다르게 기억했다.'},
+  {label:'집에서 요리한다', e:{rel:5,health:2,money:-2,happy:4}, tally:{home:1},
+   r:'레시피를 보고 했다. 반은 탔고 반은 짰다. 둘 다 다 먹었다.'},
+  {label:'그날 헤어진다', e:{rel:-8,happy:-5},
+   r:'사소한 말투가 걸렸다. 서로 한 마디씩 했고, 그게 마지막 대화가 됐다. 일주일 뒤 연락이 왔다. 나는 읽고 답하지 않았다.'}
+ ]},
+
+{id:'t_fight', ageMin:27, ageMax:36, weight:7, cond:function(s){ return !!s.flags.partner && !s.flags.married; },
+ text:'연락이 하루 늦었다. 이유를 물었더니 “바빠서”라고 했다. 그 “바빠서”가 오래 걸렸다.',
+ choices:[
+  {label:'말로 풀어낸다', e:{rel:5,happy:2,know:2},
+   r:'두 시간을 이야기했다. 결론은 없었지만 서로 어디가 걸렸는지는 알았다. 그걸로 충분했다.'},
+  {label:'삭힌다', e:{rel:-5,happy:-4},
+   r:'일주일을 말하지 않았다. 그 일주일 동안 상대는 사과했다. 나는 받기만 했다. 나중에 그게 병이 됐다.'}
+ ]},
+
+{id:'t_marry_talk', ageMin:28, ageMax:35, weight:7, cond:function(s){ return !!s.flags.partner && !s.flags.married; },
+ text:'주변에서 결혼 얘기를 한다. 하객으로 다녀온 날, 두 사람 다 차 안에서 입을 열지 않았다.',
+ choices:[
+  {label:'먼저 꺼낸다', e:{rel:4,happy:3},
+   r:'“우리 언제 할까.” 말하고 나서 손이 떨렸다. 상대는 삼십 초쯤 있다가 “나도 생각하고 있었어”라고 했다.'},
+  {label:'상대가 말할 때까지 기다린다', e:{happy:-2,know:2},
+   r:'기다렸다. 팔 년을 기다렸다는 사람도 있다고 한다. 나는 이 년을 기다렸다.'}
+ ]},
+
+/* ---------------- 결혼 · 육아 ---------------- */
+{id:'s_wedding_prep', ageMin:29, ageMax:37, weight:10, cond:function(s){ return !!s.flags.partner && !s.flags.married; },
+ text:'결혼을 하기로 했다. 예식장 견적서 세 장을 식탁에 펼쳤다. 숫자를 보다가 둘 다 웃음이 났다.',
+ choices:[
+  {label:'크게 한다', e:{money:-1800,rel:6,happy:4}, flags:{married:1},
+   r:'손님 이백 명. 어머니가 하객 명단을 세 번 고쳤다. 끝나고 나서 남은 게 많았다. 그중 하나가 사진이다.'},
+  {label:'작게 한다', e:{money:-300,rel:8,happy:6}, flags:{married:1},
+   r:'예식은 사십 분이었다. 점심은 고깃집에서 두 상. 스드메 대신 지인의 지인을 썼다. 사진이 더 잘 나왔다.'},
+  {label:'혼인신고만 한다', e:{money:-20,rel:5,happy:5,know:2}, flags:{married:1},
+   r:'구청에서 십 분이었다. 담당 공무원이 “축하합니다”를 연습한 어조로 말했다. 그게 하루의 전부였고, 그걸로 됐다.'}
+ ]},
+
+{id:'s_honeymoon', ageMin:29, ageMax:39, weight:8, cond:function(s){ return !!s.flags.married && !s.flags.honeymoon; },
+ fn:function(s){ s.flags.honeymoon = 1; },
+ text:'신혼여행. 예약한 숙소 창밖이 공사장이었다. 그런데 두 사람 다 그게 웃겨서 좋았다.',
+ e:{happy:6,rel:5,money:-400}},
+
+{id:'s_preg_test', ageMin:31, ageMax:39, weight:9, cond:function(s){ return !!s.flags.married && !s.flags.kid && !s.flags.kidPending; },
+ text:'병원에서 검사를 했다. 결과를 기다리는 동안 대기실에서 숫자가 적힌 화면만 봤다. 옆자리 부부는 손을 잡고 있었다.',
+ choices:[
+  {label:'아이를 기다린다', e:{happy:4,rel:4,money:-100}, flags:{kid:1,kidPending:1},
+   r:'한 달에 한 번씩 확인했다. 여섯 달째에 두 줄이 나왔다. 욕실에서 혼자 그걸 보고 있었다.'},
+  {label:'치료를 시작한다', e:{money:-700,health:-4,happy:1}, flags:{kid:1,kidPending:1},
+   r:'약과 주사가 번갈아 왔다. 배에 생긴 멍이 다섯 개였다. 두 해째에 아이가 왔다.'},
+  {label:'일단 멈춘다', e:{money:200,know:2,happy:-1},
+   r:'검사지부터 새로 써 두었다. 시간을 두고 다시 이야기하기로 했다. 그 “다시”는 자주 미뤄졌다.'}
+ ]},
+
+{id:'s_kid_daycare', ageMin:33, ageMax:43, weight:8, cond:function(s){ return !!s.flags.kidBorn; },
+ text:'어린이집 대기 순번이 38번이었다. 맞벌이 부부에게 가점이 있다고 해서 둘 다 서류를 냈다.',
+ choices:[
+  {label:'조부모께 부탁한다', e:{rel:3,money:100,happy:2},
+   r:'어머니가 아침 일곱 시에 왔다. 저녁 여덟 시에 갔다. 그 시간이 삼 년이 됐다. 어머니는 한 번도 안 힘들다고 했다.'},
+  {label:'한 사람이 일을 줄인다', e:{money:-1800,health:3,happy:3},
+   fn:function(s){ s.flags.careerBreak = 1; },
+   r:'배우자가 반년 휴직을 냈다. 복직 신청서는 결국 안 냈다. 그 반년이 더 길어졌다.'},
+  {label:'대기하고 버틴다', e:{money:-300,health:-4,happy:-3},
+   r:'아침마다 데리고 갈 곳을 찾아다녔다. 민간 보육 시설을 셋 옮겨 다녔다.'}
+ ]},
+
+{id:'s_kid_sick', ageMin:34, ageMax:44, weight:8, cond:function(s){ return !!s.flags.kidBorn; },
+ text:'새벽 두 시에 아이가 열이 40도였다. 해열제를 이십 분마다 쟀다. 시계 소리가 유일하게 흐르는 것이었다.',
+ e:{health:-3,rel:4,happy:2},
+ fn:function(s){ if(Math.random() < 0.25) s.stats.health -= 2; }},
+
+/* ---------------- 재테크 ---------------- */
+{id:'t_savings_first', ageMin:23, ageMax:32, weight:8, cond:function(s){ return !s.flags.savings; },
+ text:'적금을 하나 들었다. 월 30만 원. 다음 달부터 자동이체라고 해서 은행 앱을 오래 켜 두었다.',
+ choices:[
+  {label:'30만 원씩 넣는다', e:{money:-100,know:2,happy:2}, flags:{savings:1},
+   r:'일 년 뒤 이자가 4만 원이었다. 계산기를 두드려 보고 웃었다. 그래도 안 들었을 때보다 확실히 남았다.'},
+  {label:'청약을 든다', e:{money:-50,know:3}, flags:{savings:1,cheongyak:1}, look:{rich:1},
+   r:'매달 10만 원. 통장은 잘 썼는데 당첨은 되지 않았다. 그 통장이 몇 년 뒤에 한 번 쓰였다.'}
+ ]},
+
+{id:'s_stock', ageMin:30, ageMax:45, weight:6, cond:function(s){ return !s.flags.stock; },
+ text:'회사 옆자리가 하루에 세 번씩 앱을 연다. 첫 달에 번 돈은 얼마였냐고 물었더니 대답을 흐렸다.',
+ choices:[
+  {label:'들어간다', e:{money:-300},
+   fn:function(s){ if(Math.random() < 0.42){ s.money += 620; s.flags.stockWin = 1; } else { s.money -= 260; } s.flags.stock = 1; },
+   r:function(s){ return s.flags.stockWin ? '기사 다섯 개를 읽고 골랐다. 두 달에 320만 원이 늘었다. 그 뒤로 계속 하고 싶어졌다.' : '처음 한 달은 수익이 났다. 다음 달에 다 토해냈다. 앱을 지우는 데 이 년 걸렸다.'; }},
+  {label:'물어보기만 한다', e:{know:3,happy:1}, flags:{stock:1},
+   r:'어떻게 하는지 귀동냥만 했다. 결국 안 했다. 그 사람은 오 년 뒤에도 같은 자리에 앉아 있었다.'}
+ ]},
+
+{id:'t_frugal', ageMin:24, ageMax:38, weight:6,
+ text:'한 달 지출을 다 적어 봤다. 커피값이 계산보다 두 배였다. 숫자를 다시 봤는데 같았다.',
+ choices:[
+  {label:'한 달만 해 본다', e:{money:180,health:-2,happy:-4}, look:{slim:1},
+   r:'사 온 커피를 회사에서 타서 들고 갔다. 삼십 일을 지켰다. 24만 원이 남았다. 그 한 달이 지겹고 뿌듯했다.'},
+  {label:'그냥 쓴다', e:{happy:4,health:2},
+   r:'커피는 계속 마시기로 했다. 아침의 그 한 잔이 그날을 결정한다. 계산이 안 맞아도 그랬다.'}
+ ]},
+
+/* ---------------- 취미 · 일상 ---------------- */
+{id:'s_hobby_club', ageMin:28, ageMax:44, weight:6,
+ text:'동네에서 배드민턴할 사람을 모집한다는 게시물을 봤다. 작성자는 같은 동네 사람이었다.',
+ choices:[
+  {label:'나간다', e:{health:5,rel:7,happy:6}, tally:{social:1}, out:1,
+   r:'첫날에 라켓을 빌렸다. 다섯 명이었고 다들 어색했다. 석 달 뒤에는 회비를 모아 정기 모임을 만들었다.'},
+  {label:'저장만 한다', e:{happy:1,know:1},
+   r:'게시물을 저장했다. 나중에 다시 보였다. 그때는 모집이 끝나 있었다.'}
+ ]},
+
+{id:'s_camping', ageMin:32, ageMax:46, weight:5,
+ text:'캠핑을 간다고 했다. 텐트는 새로 샀고, 짐을 싣다 보니 조수석까지 짐이 찼다.',
+ choices:[
+  {label:'간다', e:{money:-120,health:3,happy:7,rel:4}, out:1,
+   r:'첫날 밤에 비가 왔다. 방수포를 두 번 다시 쳤다. 아침에 먹은 김치찌개가 제일 맛있었다.'},
+  {label:'일단 근처에서 한다', e:{money:-40,happy:3},
+   r:'수도권 캠핑장을 골랐다. 화장실이 가까워서 좋았다. 텐트의 반은 편의시설이었다.'}
+ ]},
+
+{id:'t_game_night', ageMin:20, ageMax:34, weight:8,
+ text:'“한 판만” 하고 앉았다. 다시 시계를 봤을 때가 새벽 세 시였다. 두 판만 하고 끄려고 했던 시간은 일곱 시 전이었다.',
+ choices:[
+  {label:'하루만 그렇게 산다', e:{happy:5,health:-4}, tally:{home:1,game:1}, rec:1, look:{fat:1},
+   r:'주말을 이렇게 두 번 더 보냈다. 아무도 그게 이상하다고 하지 않았다.'},
+  {label:'다음 날 바로 끊는다', e:{know:2,health:2,happy:-1}, tally:{game:1},
+   r:'아침에 게임 아이콘을 지웠다. 저녁에 다시 깔았다. 다시 지웠다. 세 번 했다.'},
+  {label:'사람을 만나 같이 한다', e:{rel:5,happy:6,health:1}, tally:{social:1},
+   r:'친구 셋과 주말 밤에 모였다. 어른이 되고 나서 가장 젊었던 밤이 그 밤이었다.'}
+ ]},
+
+{id:'t_cooking', ageMin:24, ageMax:34, weight:6,
+ text:'자취를 오 년 했다. 냉장고에 달걀과 김치, 소스 세 개가 있었다. 소스는 다 돌이 지났다.',
+ choices:[
+  {label:'요리를 배운다', e:{health:5,happy:4,money:-20},
+   r:'한 달 두 번씩 유튜브를 따라했다. 첫 성공은 김치찌개였다. 어머니가 영상통화로 지켜봤다.'},
+  {label:'냉장고를 비운다', e:{health:2,money:20},
+   r:'소스를 다 버리고 장을 봤다. 일주일치를 미리 썰어 두었다. 금요일에는 이미 없었다.'}
+ ]}
+]);
+
+/* ============================================================
+   집콕 · 솔로 · 방송 시청 · 지원금 · 은둔 체인
+   ============================================================ */
+EVENTS = EVENTS.concat([
+
+{id:'n_room_weekend', ageMin:22, ageMax:38, weight:9,
+ text:'금요일 밤. 약속은 없다. 배달 앱을 열었고, 게임을 켜고, 커튼은 금요일 아침 그대로였다.',
+ choices:[
+  {label:'토요일도 그렇게 보낸다', e:{happy:4,health:-3,money:-30}, tally:{home:1,game:1}, rec:1, look:{fat:1},
+   r:'토요일 오후 세 시에 일어났다. 배달 온 치킨을 이틀에 나눠 먹었다. 일요일 밤이 되니 아무 일도 없었던 것 같았다.'},
+  {label:'저녁에라도 나간다', e:{happy:2,health:2,rel:2}, tally:{out:1}, rec:-1, out:1,
+   r:'한 정거장을 걸었다. 편의점에서 아이스크림을 사서 걸어서 먹었다. 그게 주말의 전부였는데 나쁘지 않았다.'},
+  {label:'방을 정리한다', e:{happy:3,health:2}, tally:{home:1},
+   r:'빨래를 두 번 돌리고 바닥을 닦았다. 청소기는 필터가 다 차 있었다. 버린 봉투가 네 개였다.'}
+ ]},
+
+{id:'n_pc_upgrade', ageMin:22, ageMax:38, weight:6,
+ cond:function(s){ return (s.tally.game || 0) >= 1 || (s.tally.home || 0) >= 2; },
+ text:'게임이 버벅인다. 견적을 내 보니 240만 원. 통장을 보면 그 돈이 어디서 나올지 모르겠는데 마음은 이미 정해져 있다.',
+ choices:[
+  {label:'견적대로 산다', e:{money:-240,happy:8,health:-2}, tally:{home:1,game:1}, rec:1,
+   r:'배송이 오는 날 아침부터 택배 앱을 열었다. 조립을 마치고 켜진 화면을 보는데 방이 확 넓어진 기분이었다. 일주일 뒤 밤이 뒤집혔다.'},
+  {label:'중고로 버틴다', e:{money:-70,happy:4}, tally:{game:1},
+   r:'중고 장터에서 그래픽카드를 샀다. 판매자가 집 앞까지 왔다. 잘 돌아갔다. 석 달 뒤 한 번 죽었는데 다시 살리면 됐다.'},
+  {label:'설정만 낮춘다', e:{happy:-2,know:2},
+   r:'해상도를 낮추고 그림자를 꺼다. 할 만해졌다. 컴퓨터를 안 바꾸고 마음을 바꿨다.'}
+ ]},
+
+{id:'n_refuse_blind', ageMin:25, ageMax:36, weight:8, cond:function(s){ return !s.flags.partner && !s.flags.married; },
+ text:'지인이 또 소개를 하겠다고 한다. 사진을 보내 왔는데, 보다가 손을 멈췄다. 이유는 없었다.',
+ choices:[
+  {label:'정중히 거절한다', e:{happy:2,rel:-3}, tally:{home:1}, rec:1,
+   r:'“지금은 마음이 안 맞네요.” 다음 날 그 친구가 “안 그래도 되는디”라고 했다. 나는 그 말이 좋았다.'},
+  {label:'나가기로 한다', e:{happy:-2,rel:3,money:-4}, tally:{social:1}, rec:-1,
+   r:'준비를 하다가 두 번 마음을 바꿨다. 결국 나갔다. 어색했고, 두 시간 뒤에는 집에 와서 누웠다.'},
+  {label:'답장만 미룬다', e:{happy:-1}, tally:{home:1}, rec:1,
+   r:'읽음 표시를 남기고 다음 날 답했다. “다음에요.” 그 “다음”이 다섯 번을 넘었다.'}
+ ]},
+
+{id:'n_delivery_week', ageMin:24, ageMax:42, weight:7,
+ text:'일주일 동안 아무것도 안 해 먹었다. 봉투가 다섯 개이고 냉장고는 비었다. 휴대폰에는 배달 완료 알림이 다섯 번 찍혀 있었다.',
+ choices:[
+  {label:'계속 그렇게 산다', e:{money:-40,health:-4,happy:4}, tally:{home:1}, rec:1, look:{fat:2},
+   r:'사장님이 문 앞에 두고 가는 소리가 낯설지 않게 됐다. 봉투를 모아 두었다가 한 번에 버렸다. 다섯 봉투였다.'},
+  {label:'장을 본다', e:{money:-20,health:3,happy:1}, tally:{out:1}, rec:-1, out:1,
+   r:'마트에서 가장 가까운 코스로만 쇼핑했다. 채소 한 봉지, 계란 한 판, 라면 다섯 개. 이틀은 잘 먹었다.'}
+ ]},
+
+{id:'n_mom_call2', ageMin:25, ageMax:45, weight:8, cond:function(s){ return !s.flags.momGone; },
+ text:'어머니한테서 전화가 왔다. 진동이 세 번 끝났다. 냉장고 소리만 났다. 다시 울렸다.',
+ choices:[
+  {label:'받는다', e:{rel:5,happy:3,money:30}, tally:{social:1}, rec:-1,
+   r:'“밥은 먹고 다니냐”가 첫마디었다. 이십 분을 이야기했다. 끊고 나서 냉장고를 열어 봤다.'},
+  {label:'무음으로 둔다', e:{happy:-2}, tally:{home:1}, rec:1,
+   r:'화면이 꾸지면 빛이 사라질 때까지 봤다. 한 시간 뒤에 “바빴어”라고 문자를 보냈다. 답장은 “아니다”였다.'},
+  {label:'문자로 답한다', e:{rel:2}, tally:{home:1}, rec:1,
+   r:'“괜찮아. 주말에 연락할게.” 그 주말은 지나갔다. 다음 주에 정말 연락했다.'}
+ ]},
+
+{id:'n_dark_room', ageMin:21, ageMax:48, weight:8, cond:function(s){ return (s.recluse || 0) >= 2; },
+ text:'며칠째 커튼을 걷지 않았다. 낮과 밤이 바뀌어 있다. 현관 앞 택배 상자만 시간을 알려 준다.',
+ choices:[
+  {label:'커튼을 열어 본다', e:{happy:2,health:2}, tally:{out:1}, rec:-1,
+   r:'햇빛이 눈에 너무 셨다. 삼 분을 눈을 뜨지 못했다. 바깥은 아무 일 없이 잘 돌아갔다.'},
+  {label:'다시 닫는다', e:{happy:-2}, tally:{home:1}, rec:1,
+   r:'커튼을 닫고 천장을 봤다. 전등은 처음부터 켜져 있었다.'}
+ ]},
+
+{id:'n_doorbell', ageMin:22, ageMax:48, weight:8, cond:function(s){ return (s.recluse || 0) >= 2; },
+ text:'초인종이 울렸다. 발소리가 두 번 나고 멈추었다. 택배인지 이사 사람인지 알 수 없어서 숨을 죽였다.',
+ choices:[
+  {label:'문을 연다', e:{happy:1,rel:2,money:5}, rec:-1,
+   r:'택배기사가 상자를 건넸다. 오늘 날짜의 택배를 잊고 있었다. “감사합니다”를 목소리가 아니라 입 모양으로 했다.'},
+  {label:'불을 끄고 숨는다', e:{happy:-2}, tally:{home:1}, rec:1,
+   r:'발소리가 멀어졌다. 오 분쯤 그 자리에 서 있었다. 상자는 계단에 이틀을 놓여 있었다.'}
+ ]},
+
+{id:'n_recover_family', ageMin:22, ageMax:44, weight:9,
+ cond:function(s){ return (s.recluse || 0) >= 2 && !s.flags.phobia && !s.flags.locked && !s.flags.recoverTry; },
+ text:'어머니가 문 앞에 왔다고 연락이 왔다. 문을 열면 들어오실 것이다. 네가 지금 뭘 하고 있는지 다 보일 것이다.',
+ choices:[
+  {label:'문을 연다', e:{rel:8,happy:6,health:2}, flags:{recoverTry:1}, tally:{social:1}, rec:-3,
+   r:'문을 여는데 손이 떨렸다. 어머니는 방 안을 한 번 봤고, 아무 말도 안 하셨다. 벽에 붙은 영수증을 싱크대로 버리지 않고 접어 주셨다.'},
+  {label:'나갔다고 거짓말한다', e:{happy:-4,rel:-3}, flags:{recoverTry:1}, tally:{home:1}, rec:1,
+   r:'“지금 밖이야.” 어머니는 “그래”라고 하고 끊으셨다. 현관에는 어머니가 든 봉투가 없었다. 그 주에는 반찬이 오지 않았다.'}
+ ]},
+
+{id:'n_locked_window', ageMin:24, ageMax:52, weight:8, cond:function(s){ return !!s.flags.phobia && !!s.flags.locked; },
+ text:'밖에 나가려고 현관에 세 번 섰다. 손잡이를 잡았고, 세 번 다 놓았다. 이제는 몸이 먼저 거부한다.',
+ choices:[
+  {label:'그래도 나간다', e:{health:-3,happy:-2}, tally:{out:1}, rec:-1,
+   r:'계단을 내려가다 어지러워서 벽을 짚었다. 편의점까지 이십 분을 걸렸다. 물 한 병을 사고 돌아와 숨을 골랐다.'},
+  {label:'돌아와 앉는다', e:{happy:-1}, tally:{stay:1}, rec:1,
+   r:'신발을 한 짝만 벗었다. 문을 잠그고 손을 씻었다. 그날 하루가 그렇게 지나갔다.'}
+ ]},
+
+{id:'n_final_room', ageMin:25, ageMax:58, weight:9, cond:function(s){ return !!s.flags.phobia && (s.recluse || 0) >= 4; },
+ text:'일어나서 하는 일은 순서가 거의 같다. 물 한 모금, 담요, 핸드폰. 밖과 연락하는 것은 댓글과 배송 알림뿐이다.',
+ choices:[
+  {label:'배달 음식을 시킨다', e:{money:-6,health:-2,happy:1}, tally:{home:1}, rec:1,
+   r:'문 앞에 두고 간다는 요청을 늘 적는다. 오늘은 봉투가 젖어 있었다. 비가 왔다는 것을 그제서야 알았다.'},
+  {label:'가족에게 메시지를 보낸다', e:{rel:3,happy:1}, rec:-1,
+   r:'“잘 지내” 세 글자를 보냈다. 답장은 삼십 분 뒤에 왔다. “보고 싶다.” 거기에 답을 쓰지 못했다.'}
+ ]},
+
+/* ---------------- 방송 시청 · 지원금 ---------------- */
+{id:'n_watch_stream', ageMin:20, ageMax:44, weight:9,
+ cond:function(s){ return !s.flags.stream && (isHiding(s) || (s.tally.home || 0) >= 2 || !s.flags.partner); },
+ text:'자동 재생으로 방송 하나가 떴다. 누군가 방 안에서 마이크 앞에 앉아 얘기하고 있었다. 시청자가 사백 명이었다.',
+ choices:[
+  {label:'보면서 하루를 보낸다', e:{happy:3,health:-2}, tally:{home:1,watch:1}, rec:1,
+   r:'여섯 시간을 봤다. 방송이 끝나고 채팅창이 닫히자 방이 갑자기 커졌다. 내일도 켜질 것이다.'},
+  {label:'구독하고 후원한다', e:{money:-8,happy:4,rel:2}, tally:{home:1,watch:1}, rec:1,
+   r:'삼만 원을 후원했다. 내 아이디가 화면에 떴다. “감사합니다”가 들렸다. 그 오 분 동안 나는 어느 쪽에나 있는 사람이었다.'},
+  {label:'내가 더 잘할 것 같은데', e:{happy:5,know:2,money:-40}, flags:{stream:'try'}, tally:{dream:1},
+   r:'마이크를 샀다. 오만 원짜리 USB 마이크와 십이만 원짜리 조명. 방 한쪽을 벽에 붙여서 화면을 잡았다. 처음으로 방이 무대처럼 보였다.'}
+ ]},
+
+{id:'n_subsidy_apply', ageMin:23, ageMax:46, weight:7, cond:function(s){ return !s.job || !(s.job.inc > 0); },
+ text:'주민센터 게시판에 청년 지원 사업 안내가 붙어 있었다. 조건은 만 34세 이하, 미취업, 중위소득 이하. 나는 다 해당됐다.',
+ choices:[
+  {label:'신청한다', outcomes:[
+    {w:58, r:'서류를 여섯 장 냈다. 다섯 주 뒤에 승인 문자가 왔다. 매달 50만 원씩, 여섯 번. 처음 입금된 날 통장을 오래 봤다.',
+     e:{money:280,happy:3}, flags:{neet:1,subsidy:1}, job:{title:'무직', inc:0}},
+    {w:30, r:'신청했다가 조건에서 걸렸다. 작년에 받은 단기 알바 소득이 기준을 넘었다. 수급 이력이 남는 것도 싫었다. 신청서를 다시 접었다.',
+     e:{know:2,happy:-1}},
+    {w:12, r:'신청서를 다 써 놓고 제출하지 않았다. 받으면 숫자가 정해질 것 같았다. 그 달도 국밥집 알바로 버텼다.',
+     e:{money:20,rel:2}}
+   ]},
+  {label:'신청하지 않는다', e:{know:1}, r:'게시판을 지나갔다. 다음 주에 다른 사람이 그 종이를 들고 창구에 서 있었다.'}
+ ],
+ },
+
+{id:'n_subsidy_life', ageMin:26, ageMax:52, weight:8, cond:function(s){ return !!s.flags.neet; },
+ text:'월 지출이 38만 원이다. 방세 20만, 휴대폰 3만, 나머지는 먹는 것. 카드값이 밀릴 때마다 하루씩 굶었다.',
+ choices:[
+  {label:'최소로만 산다', e:{money:60,health:-3,happy:0}, tally:{home:1,spare:1}, rec:1,
+   r:'마트 폐기 직전 코너와 편의점 행사만 계산해서 산다. 계산이 빨라졌다. 사고 싶은 것을 사지 않는 데는 더 이상 힘들지 않다.'},
+  {label:'단기 알바를 한다', e:{money:200,rel:4,health:-2}, tally:{out:1}, rec:-1, out:1,
+   r:'하루 여섯 시간씩 단기 물류를 나갔다. 사장이 “내일도 나올 수 있어?”라고 물었다. 사흘을 나갔다.'},
+  {label:'신청할 수 있는 것을 더 찾는다', e:{money:120,know:4,happy:-1}, tally:{home:1}, rec:1,
+   r:'도시별 지원 사업을 다 읽었다. 받을 수 있는 게 두 개 더 있었다. 받는 데 필요한 서류가 더 많았다.'}
+ ]},
+
+{id:'n_job_center', ageMin:25, ageMax:48, weight:7, cond:function(s){ return !s.job || !(s.job.inc > 0); },
+ text:'고용센터 창구. 앞사람이 실업급여 신청서를 내고 있었다. 내 번호는 47번이고 지금 32번이다.',
+ choices:[
+  {label:'실업급여를 신청한다', e:{money:180,rel:2}, flags:{neet:1}, tally:{out:1}, rec:-1, out:1,
+   r:'이직 확인서와 이력서를 냈다. 담당자가 “구직 활동도 기록해 주세요”라고 했다. 그 기록을 나는 세 번만 했다.'},
+  {label:'구직 등록하고 나온다', e:{know:2,happy:1}, tally:{out:1}, rec:-1, out:1,
+   r:'일자리 목록을 받았다. 열다섯 개 중에 고를 수 있는 것은 두 개였다. 그 두 개도 이미 마감이었다.'},
+  {label:'줄이 길어서 돌아간다', e:{happy:1}, tally:{home:1}, rec:1,
+   r:'번표를 버리고 나왔다. 바깥은 생각보다 따뜻했다. 집에 와서는 커튼부터 쳤다.'}
+ ]}
+]);
+
+/* ============================================================
+   인터넷 방송 도전 — 방에서 시작해 밖으로 나가는 분기 / 방에 남는 분기
+   flags.stream: try → on → hit | mid | dead | done
+   ============================================================ */
+EVENTS = EVENTS.concat([
+
+{id:'n_stream_first', ageMin:20, ageMax:50, weight:60, cond:function(s){ return s.flags.stream === 'try'; },
+ text:'첫 방송을 켰다. 화면 오른쪽 시청자 수가 0에서 1이 되고, 다시 0이 됐다. 삼십 분 동안 혼자 말했다.',
+ choices:[
+  {label:'매일 같은 시간에 켠다', e:{happy:3,health:-2,money:-5}, flags:{stream:'on'}, job:{title:'인터넷 방송인', inc:800},
+   tally:{social:1,dream:1}, rec:-1, look:{glam:1},
+   r:'석 달을 매일 켰다. 시청자가 열 명이 되고 예순 명이 됐다. 말하는 속도가 빨라지고, 웃는 법을 다시 배웠다.'},
+  {label:'주말에만 켠다', e:{happy:2,money:-2}, flags:{stream:'on'}, job:{title:'인터넷 방송인', inc:400},
+   tally:{social:1,dream:1},
+   r:'토요일 밤 두 시간만 했다. 늘 같은 열 사람이 왔다. 이름을 다 외웠다. 그 열 명이 내 주말이었다.'},
+  {label:'장비를 정리한다', e:{happy:-3,know:2}, flags:{stream:'done'},
+   r:'마이크를 상자에 넣어 장롱 위에 올렸다. 다시 볼 일은 없을 것 같았다. 장롱을 열 때마다 그 상자가 보였다.'}
+ ]},
+
+{id:'n_stream_grow', ageMin:21, ageMax:48, weight:26, cond:function(s){ return s.flags.stream === 'on'; },
+ text:'클립 하나가 커뮤니티에 올라갔다. 하루 만에 구독자가 사천 명 늘었다. 첫 정산은 32만 원이었다.',
+ choices:[
+  {label:'방송에 몰두한다', e:{happy:5,health:-4,money:50}, tally:{social:1,dream:1}, rec:-1,
+   r:'하루 네 시간을 켰다. 편집은 새벽에 했다. 세 달 뒤 시청자가 동시에 사백 명이 됐다. 잠이 오지 않는 밤이 많아졌다.'},
+  {label:'알바와 병행한다', e:{money:140,health:-2,happy:1}, tally:{social:1},
+   r:'낮에는 편의점, 밤에는 방송. 둘 다 어중간했다. 그래도 둘 다 끊지 않았다.'},
+  {label:'여기서 접는다', e:{happy:-3,know:2}, flags:{stream:'done'}, job:{title:'무직', inc:0},
+   r:'마지막 방송에서 “그동안 감사했습니다”라고 했다. 채팅에 삼십 개가 올라왔다. 방송을 끄고 삼일을 잤다.'}
+ ]},
+
+{id:'n_stream_hit', ageMin:22, ageMax:49, weight:34, cond:function(s){ return s.flags.stream === 'on' && !s.flags.streamDecided; },
+ text:'어느 날 숫자가 달라졌다. 새벽에 켠 방송이 알고리즘에 걸렸고, 아침에 보니 동시 시청자가 만 명이었다. 광고 문의 메일이 네 통 왔다.',
+ choices:[
+  {label:'이걸 직업으로 삼는다', outcomes:[
+    {w:26, e:{money:900,happy:8,rel:6}, flags:{stream:'hit',streamDecided:1}, job:{title:'인터넷 방송인', inc:5200},
+     look:{glam:3}, rec:-2, tally:{social:2},
+     r:'편집자를 구하고 회사를 차렸다. 첫 달 정산이 900만 원이었다. 다음 달을 걱정하는 사람이 생겼다.'},
+    {w:44, e:{money:240,happy:4,rel:3}, flags:{stream:'mid',streamDecided:1}, job:{title:'인터넷 방송인', inc:2200},
+     rec:-1, tally:{social:1},
+     r:'좋은 달과 나쁜 달이 번갈아 왔다. 직장인 월급과 비슷해졌다. 대신 방에서 나와 사람을 만나는 일이 생겼다.'},
+    {w:30, e:{money:-60,happy:-6,rel:-3}, flags:{stream:'dead',streamDecided:1}, job:{title:'무직', inc:0},
+     rec:1,
+     r:'터진 건 그 한 번뿐이었다. 다음 달 시청자가 십분의 일로 줄었다. 방송을 켜는 것이 무서워졌고, 다시 커튼이 닫혔다.'}
+   ]},
+  {label:'그래도 천천히 한다', e:{money:60,happy:2,rel:2}, flags:{stream:'mid',streamDecided:1}, job:{title:'인터넷 방송인', inc:1800}, tally:{social:1},
+   r:'회사는 안 만들었다. 혼자 하는 선을 지켰다. 수입은 적지만 방송이 일이 아니라 취미로 남았다.'},
+  {label:'방송을 끈다', e:{happy:-4,know:3}, flags:{stream:'done',streamDecided:1},
+   r:'가장 많이 보던 날에 껐다. 이유를 묻는 댓글을 다 읽었지만 답은 안 썼다. 마이크는 중고로 팔았다.'}
+ ]},
+
+{id:'n_stream_stuck', ageMin:24, ageMax:52, weight:20, cond:function(s){ return (s.flags.stream === 'on' || s.flags.stream === 'mid') && !s.flags.streamOff; },
+ text:'시청자 마흔 명. 삼 개월째 같은 숫자다. 새벽 두 시에 하고, 끝나면 바로 누웠다. 먹는 것도 자는 것도 방 안에서 다 했다.',
+ choices:[
+  {label:'계속 켜 둔다', e:{happy:1,health:-3,money:20}, tally:{home:1}, rec:1,
+   r:'마흔 명은 계속 온다. 그 숫자가 나를 여기에 묶어 두는 것 같다. 나가면 누가 볼까 봐 겁이 난다.'},
+  {label:'편집 알바를 한다', e:{money:120,rel:3,health:-2}, tally:{out:1}, rec:-1,
+   r:'다른 방송국에서 편집을 맡았다. 남의 방송을 오려 자르면서 내 방송을 보게 됐다. 조금 부끄러웠다.'},
+  {label:'가상 진행을 한다', e:{know:3,happy:2,rel:2}, rec:-1, tally:{social:1},
+   r:'다른 스트리머의 진행을 도왔다. 마이크 앞에서 남의 이름을 부르는 데 익숙해졌다. 내 이름을 부르는 건 아직 어색하다.'}
+ ]},
+
+{id:'n_stream_offline', ageMin:23, ageMax:50, weight:32, cond:function(s){ return s.flags.stream === 'hit' && !s.flags.streamOff; },
+ fn:function(s){ s.flags.streamOff = 1; },
+ text:'오프라인 행사 초대가 왔다. 사인회 겸 합방, 이백 명. 장소는 서울 역 앞 행사장. 이동 시간 두 시간.',
+ choices:[
+  {label:'나간다', e:{rel:9,happy:9,health:-2,money:100}, look:{glam:3}, rec:-3, tally:{social:2,out:1},
+   fn:function(s){ s.recluse = 0; s.flags.phobia = 0; s.flags.locked = 0; s.flags.streamFace = 1; },
+   r:'마이크가 아니라 사람들 앞에서 말했다. 목소리가 떨렸지만 이백 명이 박수를 쳤다. 끝나고 혼자 화장실에서 울었다. 그날 밤에는 밖에서 밥을 먹고 집에 갔다.'},
+  {label:'화상으로 참여한다', e:{rel:4,happy:3,money:40}, rec:-1,
+   fn:function(s){ if(s.flags.phobia && Math.random() < 0.5){ s.recluse = Math.max(0, s.recluse - 1); } },
+   r:'카메라 앞에서만 인사했다. 화면 안은 안전했다. 대신 화면 밖의 사람들 목소리가 동시에 들려서 낯설었다.'},
+  {label:'행사를 미룬다', e:{happy:-3,rel:-2}, tally:{home:1}, rec:1,
+   r:'“몸이 안 좋다”고 했다. 행사는 없던 일이 됐다. 그 뒤로 오프라인 제안은 오지 않았다.'}
+ ]},
+
+{id:'n_stream_fame', ageMin:26, ageMax:56, weight:14, cond:function(s){ return s.flags.stream === 'hit' && !!s.flags.streamFace; },
+ text:'방송한 지 사 년이 지났다. 광고가 일정해지고, 기자에게서 취재 요청이 왔다. 통장에는 처음 보는 숫자가 있다.',
+ choices:[
+  {label:'회사를 만든다', outcomes:[
+    {w:52, e:{money:2600,happy:6,rel:4}, job:{title:'방송 회사 대표', inc:8000}, look:{rich:3,glam:2},
+     r:'직원 열 명을 맞은 첫 달, 월급을 보내는 마음은 시청자 수를 보는 것과 달랐다. 잠을 이상하게 잤다.'},
+    {w:30, e:{money:-700,happy:-4,health:-4}, job:{title:'인터넷 방송인', inc:3000},
+     r:'직원한테 월급을 쓰고 나면 회사 통장은 늘 바닥이었다. 인력을 줄이고 혼자 하는 것으로 돌아갔다. 그것도 했다.'},
+    {w:18, e:{money:-1400,happy:-8}, job:{title:'무직', inc:0}, flags:{stream:'dead'},
+     r:'투자받은 돈으로 사무실을 얻었고, 육 개월 뒤 방을 빼게 됐다. 나가는 날 직원 세 명이 짐을 도와줬다.'}
+   ]},
+  {label:'혼자 하는 선을 지킨다', e:{money:600,happy:6,health:-2}, job:{title:'인터넷 방송인', inc:4200},
+   r:'직원을 안 늘렸다. 오히려 일하는 시간이 줄었다. 화요일과 목요일은 방송을 안 하는 날로 정했다.'}
+ ]}
+]);
+
+/* ============================================================
+   정치 루트 — 학생회 → 보좌관 → 정당 → 기초의원 → 국회의원 → 광역단체장 · 장관 → 대통령
+   flags.pol: student|aide|party|ngo|local|assembly|gov|minister|pres / flags.polLv
+   ============================================================ */
+EVENTS = EVENTS.concat([
+
+{id:'p_council_run', ageMin:20, ageMax:23, weight:15, cond:function(s){ return s.flags.edu === '4년제' && !s.flags.pol; },
+ text:'총학생회 선거 공고가 게시판에 붙었다. 후보는 아직 두 명. 선거운동 기간은 일주일이다.',
+ choices:[
+  {label:'출마한다', outcomes:[
+    {w:38, e:{know:3,rel:6,happy:4}, flags:{pol:'student',polLv:1}, tally:{social:2}, look:{glam:1},
+     r:'연설은 3분이었다. 말하다 숨이 막혔지만 마지막 문장은 끝까지 했다. 개표 끝에 스무 표 차로 이겼다. 총학생회 사무실 열쇠를 받았다.'},
+    {w:47, e:{know:2,rel:1,happy:-3}, tally:{social:1},
+     r:'지는 쪽이 하는 일은 마무리뿐이었다. 현수막을 걷고, 홍보물을 걷었다. 다음 해에 다시 나올 거라고는 그때 생각하지 않았다.'},
+    {w:15, e:{know:4,rel:-2,happy:-2},
+     r:'선거가 무효가 됐다. 선거 현수막을 같은 자리에 두 번 붙였다는 고발이 왔다. 총학은 임시 체제로 들어갔고 나는 그 회의에 섰다.'}
+   ]},
+  {label:'대변인·선거운동원으로 돕는다', e:{rel:4,know:3}, flags:{pol:'student',polLv:1}, tally:{social:1},
+   r:'사람 앞에 서는 대신 글을 썼다. 공지와 입장문을 삼십여 장 썼다. 그 글을 읽은 사람들이 내 이름을 알았다.'},
+  {label:'선거에 관심 없다', e:{know:2,happy:1},
+   r:'공약을 읽기는 했다. 내 생활이 달라진다는 느낌은 없었다. 다음 해 등록금이 오르고 나서야 그 공약을 떠올렸다.'}
+ ]},
+
+{id:'p_student_voice', ageMin:21, ageMax:25, weight:16, cond:function(s){ return s.flags.pol === 'student'; },
+ text:'등록금 심의위원회. 학생 대표로 의견을 말할 순서가 왔다. 발언 시간 삼 분. 뒤에서는 총장과 이사진이 앉아 있었다.',
+ choices:[
+  {label:'자료를 준비해 발언한다', outcomes:[
+    {w:45, e:{know:5,rel:5,happy:4}, flags:{politicsLink:1},
+     r:'결과 숫자를 프린트해 갔다. 통계 두 장과 개인 사례 한 장. 말을 마치자 회의록에 항목이 하나 추가됐다.'},
+    {w:40, e:{know:3,happy:-3,rel:-1},
+     r:'발언은 세 분에 끝났고, 안건은 다음으로 넘어갔다. 답은 나오지 않았다. 교내 게시판에는 “별것 아니게 끝났다”는 글이 올라왔다.'},
+    {w:15, e:{rel:7,know:2,happy:3}, flags:{politicsLink:1},
+     r:'영상이 대학 커뮤니티에 올라갔다. 조회수가 팔만을 넘었다. 낯선 사람이 교내에서 먼저 인사를 했다.'}
+   ]},
+  {label:'서류만 준비해 넘긴다', e:{know:3,rel:1},
+   r:'분량을 줄인 문서를 다듬어 대표에게 넘겼다. 발언은 다른 사람이 했다. 내용은 똑같이 나갔다.'},
+  {label:'회의에 빠진다', e:{happy:1},
+   r:'과제가 밀렸다는 문자를 보냈다. 실제로는 나가지 않았다. 다음 날 대표가 회의록을 보내 줬다. 소식은 짧았다.'}
+ ]},
+
+{id:'p_aide', ageMin:24, ageMax:32, weight:20, cond:function(s){ return (s.flags.pol === 'student' || s.flags.pol === 'party') && s.age <= 33; },
+ text:'아는 선배가 국회 보좌관 인턴 자리를 알아봐 줬다. 월 200만 원, 계약은 1년. 주소는 의사당 안쪽이었다.',
+ choices:[
+  {label:'인턴을 시작한다', outcomes:[
+    {w:46, e:{know:4,rel:4,money:30}, flags:{pol:'aide',polLv:2}, job:{title:'보좌관', inc:2600}, tally:{social:1},
+     r:'첫 임무는 의원 일정표 정리였다. 오 년을 했고 다음 해에 정식 계약이 됐다. 사무실 사람들이 내 이름을 먼저 부르기 시작했다.'},
+    {w:36, e:{know:2,happy:-3,rel:-1}, money:0,
+     r:'일주일에 서류를 오십 장씩 봤다. 반년 뒤에 “적성과 거리가 있다”는 말을 들었다. 메일함을 정리하고 나왔다.'},
+    {w:18, e:{rel:6,know:3}, flags:{pol:'aide',polLv:2}, job:{title:'보좌관', inc:2600},
+     r:'첫 달에 주민 생일을 다 외웠다. 의원이 “이것만 하면 된다”고 했다. 그 일이 점점 커졌다.'}
+   ]},
+  {label:'다른 직장을 찾는다', e:{know:2,money:40},
+   r:'거절하고 취업 사이트를 열었다. 그 선배하고는 연락이 뜸해졌다. 오 년 뒤에 다시 연락이 왔다.'}
+ ]},
+
+{id:'p_party', ageMin:26, ageMax:36, weight:16, cond:function(s){ return s.flags.pol === 'aide'; },
+ text:'정당 청년위원회 회의에 초대됐다. 월 당비 오만 원, 회의는 두 주에 한 번, 위치는 여의도.',
+ choices:[
+  {label:'들어간다', e:{rel:5,know:3,money:-30}, flags:{pol:'party',polLv:3}, tally:{social:1},
+   r:'명함이 생겼다. 아무 일도 없는 명함이었다. 그런데 회의를 빠지는 사람이 돌아가면서 자리를 비웠다.'},
+  {label:'시민단체로 간다', e:{rel:4,know:4,money:-10}, flags:{pol:'ngo',polLv:3}, tally:{social:1},
+   r:'정당이 아니라 현장을 골랐다. 삭발 경찰과 시위 대치를 처음 봤다. 당과는 다르게 결정이 빨랐고 돈은 없었다.'},
+  {label:'지금 계열을 그만둔다', e:{money:80,happy:2,rel:-3}, flags:{pol:''}, job:{title:'무직', inc:0},
+   r:'정치권에서 손을 뗐다. 민간 기업 면접을 다시 봤다. 면접관이 “왜 정치를 했는가”를 물었다. 대답하기 어려워서 웃었다.'}
+ ]},
+
+{id:'p_local_run', ageMin:28, ageMax:44, weight:24, cond:function(s){ return s.flags.pol === 'party' || s.flags.pol === 'ngo' || s.flags.pol === 'student'; },
+ text:'기초의원 선거 공고. 보증금 오백만 원, 낙선하면 돌려받지 못한다. 현수막이 세 장 필요하다고 했다.',
+ choices:[
+  {label:'출마한다', outcomes:[
+    {w:28, e:{money:-500,rel:5,happy:6,know:3}, flags:{pol:'local',polLv:4}, job:{title:'기초의원', inc:5200}, look:{glam:1}, tally:{social:2},
+     r:'개표소 천장이 형광등으로 가득했다. 이름 옆 숫자가 천천히 넘어가다 멈췄다. 그날 밤까지 손을 잡고 앉아 있어야 했다.'},
+    {w:62, e:{money:-500,happy:-7,know:2}, flags:{pol:'party',polLv:3}, job:{title:'정당인', inc:1200},
+     r:'개표소 마지막 숫자 옆에서 이름이 사라졌다. 보증금은 돌아오지 않았다. 삼 주를 쉬었고 다시 사무실에 나갔다.'},
+    {w:10, e:{money:-500,rel:3,happy:2,health:-3}, flags:{pol:'local',polLv:4}, job:{title:'기초의원', inc:5200},
+     r:'선거 마지막 달에 상대 후보 하나가 사표를 냈다. 표가 모여서 당선됐다. 축하는 받았지만 나도 모르는 당선이었다.'}
+   ]},
+  {label:'후보 선보로 돕는다', e:{money:20,rel:3,know:3}, tally:{social:1},
+   r:'벽보를 붙이고 연설장 사운드를 맡았다. 일당은 나오지 않았다. 당선된 그 사람이 “언제든 오라”고 했다.'},
+  {label:'나가지 않는다', e:{happy:2,money:100},
+   r:'보증금 오백이 아까웠다. 그 돈으로 자동차를 고쳤다. 그 선거는 재선의원이 이겼다.'}
+ ]},
+
+{id:'p_local_work', ageMin:30, ageMax:48, weight:12, cond:function(s){ return s.flags.pol === 'local'; },
+ text:'지역구 사무실. 오늘 민원이 열두 건 들어왔다. 소음, 주차, 배수로, 상가 점포. 한 건만 해결하면 된다.',
+ choices:[
+  {label:'민원을 다 적는다', e:{rel:6,know:3,health:-2,happy:2},
+   r:'담당 공무원에게 전화를 열 번 했다. 해결된 것은 세 건이다. 그 세 건 때문에 문자 두 통을 받았다.'},
+  {label:'예산 확보에 매달린다', outcomes:[
+    {w:55, e:{money:200,rel:4,know:3}, r:'도 예산 심의를 세 번 찾아갔다. 도로 하나와 가로등 스무 개를 겨우 받았다. 그 해 지역 소식지에 이름이 나갔다.'},
+    {w:45, e:{happy:-3,know:2}, r:'내년에 하자는 답만 듣고 돌아왔다. 그 다음 해에는 다른 사업이 먼저 갔다.'}
+   ]},
+  {label:'정당 일을 한다', e:{money:80,rel:2,know:1},
+   r:'중앙당 회의를 다녔다. 지역구 사람들이 나를 잘 보지 못했다. 다음 선거에서 그 숫자가 나왔다.'}
+ ]},
+
+{id:'p_assembly_run', ageMin:36, ageMax:54, weight:24, cond:function(s){ return (s.flags.pol === 'local' || s.flags.pol === 'party') && s.age >= 36; },
+ text:'총선. 지역구 공천 신청서를 냈다. 경선 상대는 현직의원의 비서층이었다. 선거 비용 한도는 억 단위였다.',
+ choices:[
+  {label:'출마한다', outcomes:[
+    {w:20, e:{money:-1200,rel:6,happy:8,know:4}, flags:{pol:'assembly',polLv:6}, job:{title:'국회의원', inc:12000}, look:{glam:2,rich:2}, tally:{social:2},
+     r:'당선 확정이 났을 때 캠프 사람들이 먼저 울었다. 국회 출입증을 받고 본회의장 문을 처음 열었다. 의자에 이름표가 붙어 있었다.'},
+    {w:68, e:{money:-1200,happy:-8,know:2,health:-2}, flags:{pol:'party',polLv:5}, job:{title:'정당인', inc:1500},
+     r:'개표 마지막에 뒤집혔다. 사무실 주인에게 열쇠를 돌려줬다. 현수막을 걷는 날 비가 왔다. 다음을 생각하기까지 반년이 걸렸다.'},
+    {w:12, e:{money:-1000,rel:3,happy:3}, flags:{pol:'assembly',polLv:6}, job:{title:'국회의원', inc:12000},
+     r:'비례 후보 명단에 이름을 올렸다. 지역구에서는 졌지만 국회에는 들어갔다. 국회에는 들어갔고 지역구 사무실은 닫지 않았다.'}
+   ]},
+  {label:'경선에만 나간다', e:{money:-200,rel:2,know:2}, flags:{polLv:5},
+   r:'경선에서 지고 지역구 사무실에 남았다. 그 현직이 다시 나왔다. 나는 연설을 읽어 줬다.'},
+  {label:'이길 수 없다고 판단한다', e:{happy:2,money:100},
+   r:'공천 신청서를 남기지 않았다. 같은 선택을 한 사람이 삼 명 있었다. 모두 비슷한 곳에 앉아 있었다.'}
+ ]},
+
+{id:'p_assembly_work', ageMin:40, ageMax:58, weight:12, cond:function(s){ return s.flags.pol === 'assembly' || s.flags.pol === 'minister'; },
+ text:'상임위 회의장. 발의한 법안이 오늘 세 번째 심사를 받았다. 반대 토론이 두 시간째 이어졌다.',
+ choices:[
+  {label:'끝까지 밀어부친다', outcomes:[
+    {w:48, e:{know:5,rel:4,happy:5}, flags:{billPassed:1},
+     r:'통과되었다. 기자실에서 사진을 찍었다. 몇 년 뒤 민원실에서 “그 법 덕분에”라는 말을 들었다.'},
+    {w:52, e:{know:3,happy:-4,health:-2}, r:'부결됐다. 말을 아낀 날, 개고된 법안이 지나갔다. 그 회의록 다섯 장은 그대로 모셔 두었다.'}
+   ]},
+  {label:'지역구를 더 챙긴다', e:{rel:6,money:200,happy:2},
+   r:'주말마다 내려갔다. 지역구 사람들 이름을 다 아는 것은 국회에서 기적이 아니었다. 그게 다음 선거를 만들었다.'},
+  {label:'당론을 따른다', e:{money:200,rel:3,know:1,happy:-2},
+   r:'손을 들어야 할 때 손을 들었다. 기록에는 그것이 남는다. 그날 밤에 왜 손을 들었는지 기억하지 못했다.'}
+ ]},
+
+{id:'p_governor', ageMin:44, ageMax:62, weight:18, cond:function(s){ return s.flags.pol === 'assembly' || s.flags.pol === 'local'; },
+ text:'광역단체장 선거. 도지사 공천을 받았다. 넓은 도의 조직과 좁은 지역구 조직은 다르다는 말을 계속 들었다.',
+ choices:[
+  {label:'출마한다', outcomes:[
+    {w:22, e:{money:-1500,rel:5,happy:8}, flags:{pol:'gov',polLv:7}, job:{title:'광역단체장', inc:10000}, look:{rich:2,glam:2},
+     r:'당선됐다. 예산이 오천억이었다. 일주일 만에 그 숫자가 뭘 뜻하는지 알 것 같았다. 삼 년을 했고 다시 출마하지는 않았다.'},
+    {w:78, e:{money:-1500,happy:-7,know:3}, flags:{pol:'assembly',polLv:6}, job:{title:'국회의원', inc:12000},
+     r:'낮은 투표율에 묻혔다. 기자들은 “충격”이라는 말을 썼다. 나는 지역구 사무실로 돌아가서 다시 민원을 받았다.'}
+   ]},
+  {label:'거절한다', e:{happy:3,money:100,know:2},
+   r:'“지금 자리에서 하고 있는 게 있다.” 큰 선거는 다른 사람이 나갔다. 그 사람은 당선됐고, 나는 지역구에 남았다.'}
+ ]},
+
+{id:'p_minister', ageMin:46, ageMax:66, weight:16, cond:function(s){ return s.flags.pol === 'assembly' || s.flags.pol === 'gov'; },
+ text:'장관 제안 전화가 왔다. 인사검증에서 이력서를 다시 달라고 했고, 청문회 날짜가 잡혔다.',
+ choices:[
+  {label:'수임한다', outcomes:[
+    {w:64, e:{money:100,rel:3,know:5,happy:4}, flags:{pol:'minister',polLv:7}, job:{title:'장관', inc:9000},
+     r:'취임식 날 목에 카네이션을 달았다. 부하 직원이 장관이라고 부르는 것에 익숙해지는 데 두 달이 걸렸다. 할 수 있는 일과 할 수 없는 일의 경계를 긋는 데는 반년이 걸렸다.'},
+    {w:36, e:{happy:-4,know:3,health:-3}, flags:{polLv:6},
+     r:'인사청문회에서 이십 년 전 글 한 글이 나왔다. 후보자에서 물러났다. 기자가 집 앞에 있었다. 일주일 동안 현관문을 열지 않았다.'}
+   ]},
+  {label:'거절한다', e:{happy:3,money:200,rel:-2},
+   r:'“제가 할 일이 아닙니다.” 한 문장을 쓰는 데 사흘이 걸렸다. 다음 달에 다른 사람이 그 자리에 앉았다.'}
+ ]},
+
+{id:'p_president_run', ageMin:50, ageMax:70, weight:20,
+ cond:function(s){ return (s.flags.pol === 'assembly' || s.flags.pol === 'gov' || s.flags.pol === 'minister') && (s.flags.polLv || 0) >= 6; },
+ text:'대선. 당내 경선 후보 명단에 이름이 올랐다. 여론조사에서 내 이름은 세 번째였다. 첫 번째는 사흘 뒤에 사임했다.',
+ choices:[
+  {label:'대선에 나간다', outcomes:[
+    {w:7, e:{happy:10,rel:4,know:5}, flags:{president:1,pol:'pres',polLv:8}, job:{title:'대통령', inc:15000},
+     look:{rich:3,glam:2}, tally:{social:2},
+     r:'개표 마지막 밤, 숫자가 뒤집혔다. 취임식에서 손을 든 순간 하늘에 비가 왔는지 기억하지 못한다. 전국이 내 이름을 알았고, 나는 그 뒤로 혼자 방에 있은 적이 없었다.'},
+    {w:21, e:{happy:-6,know:4,rel:3}, flags:{polLv:7}, job:{title:'국회의원', inc:12000},
+     r:'경선을 통과하고 본선에서 졌다. 두 달 뒤 그 자리에 다른 사람이 들어갔다. 축하한다는 말을 들을 때도 그 사람 이름은 계속 나를 따라다녔다.'},
+    {w:72, e:{happy:-7,know:3,health:-3}, flags:{polLv:6},
+     r:'경선 토론회 이틀 전에 지지율이 반토막 났다. 제안은 정중히 거절했다. 집에 와서 텔레비전을 오래 봤다. 그 무대가 계속 나왔다.'}
+   ]},
+  {label:'경선 포기 선언을 한다', e:{rel:3,happy:2,money:200},
+   r:'기자회견은 삼 분이었다. “한 사람을 지지한다”는 문장을 읽고 내려왔다. 지지한 그 사람이 결국 대통령이 됐다.'}
+ ]},
+
+{id:'p_presidency_work', ageMin:52, ageMax:74, weight:30, cond:function(s){ return !!s.flags.president; },
+ fn:function(s){ s.flags.presidentYr = (s.flags.presidentYr || 0) + 1; },
+ text:'오늘 일정은 새벽 회의로 시작해 밤 보고로 끝났다. 경호원이 문을 닫고, 방에는 나 혼자 남았다.',
+ choices:[
+  {label:'일을 밀어부친다', e:{know:3,money:300,health:-4,happy:-2},
+   r:'회의를 하루에 여섯 번 했다. 결정 하나가 천만 명의 내일을 바꿨다. 그게 무서운 일인 줄 알고 시작했는데, 익숙해지면 안 되는 것이다.'},
+  {label:'기자회견에서 사과한다', e:{rel:4,happy:2,money:-100},
+   r:'국민에게 사과한다는 문장을 직접 썼다. 수정을 열 번 했다. 보고 나니 지지율이 반대로 올랐다.'},
+  {label:'가족에게 전화한다', e:{rel:6,happy:5,health:1},
+   r:'어머니가 “밥은 먹니”를 물었다. 삼십 초만 통화했다. 경호실이 삼 분 뒤에 다음 일정을 알렸다.'}
+ ]}
+]);
+
+/* ============================================================
+   돌잡이 운명 분기 · 돌발 객사
+   ============================================================ */
+EVENTS = EVENTS.concat([
+
+{id:'b_doljabi', ageMin:1, ageMax:1, weight:60,
+ text:'돌잔치. 보자기 위에 물건을 여섯 개 늘어놓았다. 사촌들이 숨을 죽이고 봤다. 엄마가 뒤에서 손을 잡아 주었다.',
+ choices:[
+  {label:'지폐를 집는다', outcomes:[
+    {w:38, e:{happy:2,money:5}, flags:{fateMoney:'rich'}, r:'지폐를 양손으로 집었다. 삼촌이 박수를 쳤다. “이놈은 돈 벌겠다.” 그 말이 스무 해 동안 집안에서 반복됐다.'},
+    {w:46, e:{happy:1}, flags:{fateMoney:'plain'}, r:'지폐를 잡았다가 옆에 있는 숟가락을 집었다. 어른들이 웃었다. 특별한 말은 나오지 않았다.'},
+    {w:16, e:{happy:1}, flags:{fateMoney:'broke'}, r:'지폐를 집어 들고 바로 찢었다. 다들 박수를 쳤다. “손이 가벼워서 좋다”고도 했다. 그 말은 나중에 다른 의미로 쓰였다.'}
+   ]},
+  {label:'연필을 집는다', outcomes:[
+    {w:42, e:{know:3}, flags:{fateStudy:'good'}, look:{smart:1}, r:'연필을 세워 들었다. “공부 잘 하겠다.” 아버지가 처음으로 내 사진을 직접 찍었다.'},
+    {w:58, e:{happy:1}, flags:{fateStudy:'plain'}, r:'연필을 잡다가 시트지를 걷었다. 사진에는 책받침이 잡혀 있다.'}
+   ]},
+  {label:'실타래를 집는다', outcomes:[
+    {w:45, e:{health:3}, flags:{fateBody:'long'}, r:'실타래를 끌어안았다. 할머니가 “장수하겠다”며 웃었다. 그 실은 오래 책상 서랍에 있었다.'},
+    {w:40, e:{health:-1}, flags:{fateBody:'weak'}, r:'실을 집었는데 실이 풀렸다. 놀라서 울었다. 그날 병원에 다녀온 것이 집안 기억의 첫 장이다.'},
+    {w:15, e:{happy:2,money:3}, r:'실을 끌고 방바닥을 다 돌았다. 사진이 스무 장 넘게 남았다. 그게 가장 오래 남았다.'}
+   ]},
+  {label:'마이크를 집는다', outcomes:[
+    {w:40, e:{rel:3,know:2}, flags:{fateTalk:'good'}, r:'마이크를 입에 갖다 댔다. 무슨 소리가 났는지 녹음이 남아 있다. 몇 해 뒤 아버지가 그 소리를 들려 주었다.'},
+    {w:44, e:{happy:1}, flags:{fateTalk:'plain'}, r:'마이크를 집었다가 놓았다. 무대가 싫었다. 숟가락을 대신 들었다.'},
+    {w:16, e:{rel:1,happy:2}, flags:{fateTalk:'shy'}, r:'마이크를 잡고 입을 열다가 울었다. 그 눈물이 사진에 찍혔다. 스무 해 뒤에 그 사진을 보면 눈물이 난다고 했다.'}
+   ]}
+ ]},
+
+{id:'d_fate_check', ageMin:37, ageMax:41, weight:6, cond:function(s){ return !!s.flags.fateMoney; },
+ text:'통장과 적금 잔액을 같이 계산했다. 숫자가 작년과 별로 다르지 않다. 그새 머리카락이 밝아졌다.',
+ choices:[
+  {label:'그만큼이면 됐다고 본다', e:{happy:3,know:2},
+   r:'돌잡이 자리에서 삼촌이 쳤던 박수를 문득 그려 봤다. 그 박수는 내 인생에 대해 아무것도 몰랐다. 그것이 여기까지 걸려 있다는 게 놀라울 뿐이다.'},
+  {label:'지금이라도 다르게 해 본다', e:{know:4,happy:2,money:-100},
+   r:'돈을 버는 방법을 새로 배우려고 공구함을 열었다. 스무 살에는 없던 허리가 하나 아프다.'}
+ ]},
+
+{id:'r_sudden', ageMin:20, ageMax:78, weight:0.12,
+ text:'퇴근길 횡단보도. 초록불이 깜박였다. 옆 사람이 먼저 걸었다. 늘 건너던 그 모퉁이였다.',
+ choices:[
+  {label:'뛰어 건넌다', outcomes:[
+    {w:97, e:{health:-1}, r:'신호가 바뀌기 전에 건넜다. 숨이 찼다. 집에 와서 버스 도착 알림을 봤다. 삼 분 차이로 버스를 놓쳤다.'},
+    {w:3, die:'횡단보도 한가운데서 차가 멈추지 않았다. 그날의 일기는 세 줄에서 끝나 있었다.', r:''}
+   ]},
+  {label:'기다린다', e:{happy:1}, r:'다음 신호를 기다렸다. 옆 사람은 이미 건넜다. 기다리는 1분이 인생을 바꾸는 경우도 있다고 한다.'}
+ ]},
+
+{id:'r_overwork', ageMin:33, ageMax:62, weight:0.3, cond:function(s){ return (s.job && s.job.inc >= 4500) || s.money >= 6000; },
+ text:'새벽 두 시, 마지막 미팅을 마치고 운전대를 잡았다. 고속도로 진입로에서 눈이 한 번 잠겼다. 핸들이 조금 밀렸다.',
+ choices:[
+  {label:'그대로 간다', outcomes:[
+    {w:82, e:{health:-6,happy:-2}, r:'집에 닿았다. 어떻게 왔는지 기억나지 않는다. 다음 날 차 문에 긁힌 자국이 있었다. 그날 아침에도 정상 보고를 했다.'},
+    {w:18, die:'가드레일을 넘었다. 마지막으로 본 것은 계기판의 숫자였다. 그 해 매출은 최고였다.', r:''}
+   ]},
+  {label:'대리운전을 부른다', e:{money:-4,happy:1,health:2},
+   r:'주차장 엘리베이터 앞에서 사십 분을 섰다. 버려진 비닐봉지가 바람에 접혀 있었다. 집에 도착해서 천장을 보고 누웠다.'}
+ ]}
+]);
+
+/* ===== NEW-EVENTS-D ===== */
+
+/* ===== NEW-EVENTS-C ===== */
+
+/* ===== NEW-EVENTS-B ===== */
+
+/* ===== NEW-EVENTS-A ===== */
 
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
 else init();
