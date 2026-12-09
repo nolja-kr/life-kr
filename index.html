@@ -372,6 +372,10 @@ body[data-amb="dark"] .amb::after{opacity:1;background:radial-gradient(120% 90% 
 .verdict q{font-size:19.5px;line-height:1.52;font-weight:800;letter-spacing:-.02em;quotes:none;word-break:keep-all;font-family:var(--font-body)}
 .grade{display:flex;align-items:center;gap:8px;margin-top:15px;font-size:12px;color:#E9D9C4;font-weight:600}
 .grade b{font-family:var(--font-display);font-weight:400;font-size:25px;color:#FFF8E9;line-height:1}
+.end-score{margin:11px 0 0;font-size:11.5px;letter-spacing:.04em;color:#D9C7B0;font-weight:700;font-variant-numeric:tabular-nums}
+.end-score b{font-family:var(--font-body);font-size:14.5px;font-weight:800;color:#FFE9C8;margin-left:3px}
+.rank-cta{display:flex;gap:8px;margin:0 0 14px}
+.rank-cta .btn{flex:1;font-size:14px;min-height:48px;padding:10px 8px}
 .factgrid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-bottom:14px;box-shadow:var(--shadow-card)}
 .factgrid div{background:var(--card);padding:12px 13px}
 .factgrid .k{display:block;font-size:10.5px;color:var(--sub);margin-bottom:2px;letter-spacing:.05em;font-weight:700}
@@ -475,6 +479,26 @@ textarea.fb-input{min-height:104px}
 .fb-note{font-size:11px;color:#9A9081;line-height:1.5;margin:10px 0 0;text-align:left}
 .fb-link{font-size:12.5px}
 
+/* ---------- 명예의 전당·랭킹 등록 ---------- */
+.rank-card{padding:22px 16px 16px}
+.rank-list{display:flex;flex-direction:column;gap:6px;margin:2px 0 0;min-height:80px}
+.rank-row{display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid var(--line);border-radius:14px;background:#FFFDF7}
+.rank-row.top{border-color:#E0C393;background:linear-gradient(180deg,#FFFBF0,#FAF0DA)}
+.rank-no{flex:0 0 34px;text-align:center;font-family:var(--font-display);font-size:15px;color:#8B7A63;line-height:1.1}
+.rank-row.top .rank-no{font-size:18px;color:var(--accent)}
+.rank-mid{flex:1;min-width:0}
+.rank-nick{margin:0;font-size:14.5px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rank-sub{margin:1px 0 0;font-size:11px;color:var(--sub);font-weight:700;font-variant-numeric:tabular-nums}
+.rank-title{margin:1px 0 0;font-size:11px;color:#93836C;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rank-score{flex:0 0 auto;font-family:var(--font-display);font-size:17px;color:#3B2F22;font-variant-numeric:tabular-nums;line-height:1}
+.rank-score i{font-style:normal;font-family:var(--font-body);font-size:11px;color:var(--sub);margin-left:1px}
+.rank-msg{padding:16px 8px;text-align:center;font-size:12.5px;color:var(--sub);line-height:1.6;word-break:keep-all}
+.rank-note{font-size:11px;color:#9A9081;line-height:1.5;margin:10px 0 0;text-align:left}
+.reg-summary{display:flex;gap:6px;margin:2px 0 14px}
+.reg-summary div{flex:1;background:#FFFDF7;border:1px solid var(--line);border-radius:13px;padding:9px 4px;text-align:center}
+.reg-summary span{display:block;font-size:9.5px;font-weight:800;letter-spacing:.08em;color:#A2947F;margin-bottom:3px}
+.reg-summary b{font-size:15.5px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}
+
 /* ---------- 엔딩: 초상 + 전성기 + 연대기 ---------- */
 .end-portrait{position:relative;flex:0 0 auto;width:78px;height:94px;border-radius:15px;overflow:hidden;border:1px solid #DCCBAE;background:#EFE1C8;box-shadow:0 12px 24px -18px rgba(60,40,10,.9)}
 .end-portrait svg,.end-portrait img{position:absolute;inset:0;display:block;width:100%;height:100%}
@@ -577,6 +601,7 @@ textarea.fb-input{min-height:104px}
       <pre id="share-out" class="share-out"></pre>
       <p class="wish-note" id="share-hint-start" style="display:none">위 글을 길게 눌러 복사한 뒤 붙여넣으세요.</p>
       <div><button id="btn-past" class="linkish">전생 기록 보기</button></div>
+      <div><button id="btn-rank-start" class="linkish" type="button">🏆 명예의 전당</button></div>
     </div>
     <div class="start-foot">
       <p class="tiny muted">한 판 5~10분 · 15세 이용가</p>
@@ -646,9 +671,14 @@ textarea.fb-input{min-height:104px}
       <p class="lbl">한 줄 평</p>
       <q id="end-verdict">—</q>
       <div class="grade"><b id="end-grade">B</b><span id="end-gradelabel">—</span></div>
+      <p class="end-score">종합 점수<b id="end-score">—</b></p>
     </div>
     <div class="factgrid" id="end-facts"></div>
     <div class="finalstats" id="end-stats"></div>
+    <div class="rank-cta">
+      <button id="btn-rank-reg" class="btn wish" type="button">🏆 랭킹 등록</button>
+      <button id="btn-rank-end" class="btn ghost" type="button">🏆 명예의 전당</button>
+    </div>
     <h3 class="sec">나의 전성기</h3>
     <div class="prime" id="end-prime"></div>
     <h3 class="sec">인생 연대기</h3>
@@ -726,6 +756,36 @@ textarea.fb-input{min-height:104px}
       <p class="fb-status" id="fb-status" role="status" aria-live="polite"></p>
       <button class="btn primary" id="btn-fb-send" type="button" style="width:100%">보내기</button>
       <p class="fb-note" id="fb-note">지금 화면·나이·성별 같은 진행 정보가 함께 전달됩니다. 이름이나 연락처는 적지 않아도 됩니다.</p>
+    </div>
+  </div>
+
+  <div class="modal" id="rankmodal" role="dialog" aria-modal="true" aria-label="명예의 전당" aria-hidden="true">
+    <div class="modal-card rank-card">
+      <button class="modal-x" id="btn-rank-x" type="button" aria-label="닫기">✕</button>
+      <p class="fb-kicker">명예의 전당</p>
+      <h3 class="fb-title">역대 최고의 인생</h3>
+      <p class="fb-sub">종합 점수는 성취(행복·관계·지식·건강·재산)에 수명과 히든 루트를 더해 매깁니다.</p>
+      <div class="rank-list" id="rank-list"></div>
+      <p class="rank-note" id="rank-note"></p>
+    </div>
+  </div>
+
+  <div class="modal" id="regmodal" role="dialog" aria-modal="true" aria-label="랭킹 등록" aria-hidden="true">
+    <div class="modal-card fb-card">
+      <button class="modal-x" id="btn-reg-x" type="button" aria-label="닫기">✕</button>
+      <p class="fb-kicker">랭킹 등록</p>
+      <h3 class="fb-title">이 인생을 명예의 전당에</h3>
+      <div class="reg-summary">
+        <div><span>종합 점수</span><b id="reg-score">—</b></div>
+        <div><span>향년</span><b id="reg-age">—</b></div>
+        <div><span>등급</span><b id="reg-grade">—</b></div>
+      </div>
+      <label class="fb-label" for="reg-nick">닉네임 <span>1~12자</span></label>
+      <input id="reg-nick" class="fb-input" type="text" maxlength="24" autocomplete="off" placeholder="예: 인생2회차">
+      <input id="reg-website" class="fb-hp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <p class="fb-status" id="reg-status" role="status" aria-live="polite"></p>
+      <button class="btn primary" id="btn-reg-send" type="button" style="width:100%">등록</button>
+      <p class="fb-note">실명 대신 닉네임을 써 주세요. 등록한 닉네임·점수·향년·등급은 명예의 전당에 공개됩니다.</p>
     </div>
   </div>
 
@@ -2874,6 +2934,208 @@ function sendFeedback(){
   });
 }
 
+/* ---------- 종합 점수·명예의 전당 ---------- */
+var KEY_NICK = 'lifeKR.nick.v1';
+var RANK_TOP = 10;
+var rankBusy = false;
+
+/* 기존 등급 산식: 행복·관계·지식·건강·재산 */
+function baseScore(){
+  var s = S.stats;
+  return s.happy*1.4 + s.rel*1.0 + s.know*0.4 + s.health*0.3 + Math.max(-20, Math.min(22, S.money/1500));
+}
+/* 히든 루트: 직업군인·훈장·전시참전·전시특수·수감·소원권 */
+function hiddenRoutes(){
+  var r = [];
+  if(!S) return r;
+  var f = S.flags || {};
+  if(f.mil) r.push('mil');
+  if(f.medal) r.push('medal');
+  if(f.war) r.push('war');
+  if(f.warRich) r.push('warRich');
+  if(f.jail) r.push('jail');
+  if(S.wish && S.wish.used) r.push('wish');
+  return r;
+}
+/* 종합 점수 = 등급 점수 + 수명(0.8/년) + 히든 루트(5점, 최대 15점). 100세 동점을 줄이려고 소수 첫째자리까지 둔다 */
+function finalScore(){
+  if(!S) return 0;
+  var sc = baseScore() + S.age * 0.8 + Math.min(15, hiddenRoutes().length * 5);
+  return Math.round(sc * 10) / 10;
+}
+function fmtScore(v){
+  var n = Math.round((Number(v) || 0) * 10) / 10;
+  return (Math.abs(n - Math.round(n)) < 0.05) ? String(Math.round(n)) : n.toFixed(1);
+}
+function charLen(s){ return Array.from ? Array.from(s).length : String(s).length; }
+
+function isRankOpen(){ var m = $('rankmodal'); return !!(m && m.classList.contains('on')); }
+function isRegOpen(){ var m = $('regmodal'); return !!(m && m.classList.contains('on')); }
+function rankNode(tag, cls, text){
+  var el = document.createElement(tag);
+  if(cls) el.className = cls;
+  if(text != null) el.textContent = text;
+  return el;
+}
+function rankMsg(text){ return rankNode('p', 'rank-msg', text); }
+function rankNote(text){ var n = $('rank-note'); if(n) n.textContent = text || ''; }
+function rankClear(){ var b = $('rank-list'); if(b) b.innerHTML = ''; }
+
+function openRanking(){
+  var m = $('rankmodal');
+  if(!m) return;
+  if(isFeedbackOpen()) closeFeedback();
+  if(isRegOpen()) closeReg();
+  m.classList.add('on');
+  m.setAttribute('aria-hidden','false');
+  rankClear();
+  $('rank-list').appendChild(rankMsg('순위를 불러오는 중…'));
+  rankNote('');
+  fetchRanking(RANK_TOP);
+}
+function closeRanking(){
+  var m = $('rankmodal');
+  if(!m) return;
+  m.classList.remove('on');
+  m.setAttribute('aria-hidden','true');
+}
+function fetchRanking(limit){
+  var url = FB_API + '?action=ranking&limit=' + (limit || RANK_TOP) + '&_=' + Date.now();
+  fetch(url, { cache: 'no-store', credentials: 'omit' }).then(function(r){
+    if(!r.ok) throw new Error('http_' + r.status);
+    return r.json();
+  }).then(function(res){
+    if(!isRankOpen()) return;
+    if(res && res.ok) renderRanking(res.items || [], res.total || 0);
+    else rankFail();
+  }).catch(function(){ if(isRankOpen()) rankFail(); });
+}
+function rankFail(){
+  rankClear();
+  $('rank-list').appendChild(rankMsg('지금은 순위를 불러올 수 없습니다.'));
+  rankNote('앱 안 화면에서는 외부 연결이 막혀 있을 수 있습니다. 브라우저에서 nolja-kr.github.io/life-kr 을 열면 순위가 보입니다.');
+}
+function renderRanking(items, total){
+  var box = $('rank-list'), i;
+  rankClear();
+  if(!items.length){
+    box.appendChild(rankMsg('아직 등록된 인생이 없습니다. 첫 번째 주인공이 되어 보세요.'));
+  } else {
+    for(i=0;i<items.length;i++) box.appendChild(rankRow(items[i]));
+  }
+  rankNote('종합 점수 = 행복×1.4 + 관계 + 지식×0.4 + 건강×0.3 + 재산 보정 + 수명×0.8 + 히든 루트. 같은 닉네임은 가장 높은 기록 하나만 남습니다.');
+}
+function rankRow(it){
+  var medal = ['🥇','🥈','🥉'];
+  var row = rankNode('div', 'rank-row' + (it.rank <= 3 ? ' top' : ''));
+  var no = rankNode('span', 'rank-no', it.rank <= 3 ? medal[it.rank - 1] : it.rank + '위');
+  var mid = rankNode('div', 'rank-mid');
+  mid.appendChild(rankNode('p', 'rank-nick', it.nickname));
+  mid.appendChild(rankNode('p', 'rank-sub', '향년 ' + it.age + '세 · ' + it.grade + '등급'));
+  if(it.title) mid.appendChild(rankNode('p', 'rank-title', '“' + it.title + '”'));
+  var sc = rankNode('span', 'rank-score', fmtScore(it.score));
+  sc.appendChild(rankNode('i', null, '점'));
+  row.appendChild(no);
+  row.appendChild(mid);
+  row.appendChild(sc);
+  return row;
+}
+
+function syncRankButtons(){
+  var b = $('btn-rank-reg');
+  if(!b) return;
+  if(S && S.rankDone){ b.textContent = '🏆 등록 완료'; b.disabled = true; }
+  else { b.textContent = '🏆 랭킹 등록'; b.disabled = false; }
+}
+function openReg(){
+  if(!S || !S.dead) return;
+  if(S.rankDone){ openRanking(); return; }
+  var m = $('regmodal');
+  if(!m) return;
+  if(isFeedbackOpen()) closeFeedback();
+  if(isAvModalOpen()) closeAvModal();
+  $('reg-score').textContent = fmtScore(finalScore());
+  $('reg-age').textContent = S.age + '세';
+  $('reg-grade').textContent = gradeOf().g;
+  regSay('', '');
+  $('reg-nick').value = lsGet(KEY_NICK, '') || '';
+  $('reg-website').value = '';
+  var btn = $('btn-reg-send');
+  btn.disabled = false;
+  btn.textContent = '등록';
+  m.classList.add('on');
+  m.setAttribute('aria-hidden','false');
+  setTimeout(function(){ try{ $('reg-nick').focus(); }catch(e){} }, 80);
+}
+function closeReg(){
+  var m = $('regmodal');
+  if(!m) return;
+  m.classList.remove('on');
+  m.setAttribute('aria-hidden','true');
+}
+function regSay(kind, text){
+  var st = $('reg-status');
+  if(!st) return;
+  st.className = 'fb-status' + (kind ? ' on ' + kind : '');
+  st.textContent = text || '';
+}
+function submitRank(){
+  if(!S || !S.dead || S.rankDone || rankBusy) return;
+  var el = $('reg-nick'), btn = $('btn-reg-send');
+  var nick = String(el.value || '').replace(/\s+/g, ' ').replace(/^ | $/g, '');
+  if(!nick){ regSay('fail','닉네임을 1자 이상 적어 주세요.'); try{ el.focus(); }catch(e){} return; }
+  if(charLen(nick) < 1 || charLen(nick) > 12){ regSay('fail','닉네임은 1~12자까지 쓸 수 있습니다.'); return; }
+  rankBusy = true;
+  btn.disabled = true;
+  btn.textContent = '등록 중…';
+  regSay('', '');
+  fetch(FB_API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({
+      action: 'ranking',
+      nickname: nick,
+      score: finalScore(),
+      age: S.age,
+      grade: gradeOf().g,
+      bg: S.p.region.name + ' · ' + S.p.home.key + ' 집안',
+      title: verdictFor(),
+      hidden: hiddenRoutes().join(','),
+      website: $('reg-website').value
+    })
+  }).then(function(r){ return r.json(); }).then(function(res){
+    rankBusy = false;
+    if(res && res.ok){
+      S.rankDone = true;
+      lsSet(KEY_NICK, nick);
+      var mine = res.me || null;
+      var line = '등록 완료 · ' + (res.rank || 0) + '위';
+      if(res.kept) line += ' (이전에 남긴 더 높은 기록을 그대로 뒀습니다)';
+      line += ' · 종합 ' + fmtScore(mine ? mine.score : finalScore()) + '점';
+      regSay('ok', line);
+      btn.textContent = '등록 완료';
+      btn.disabled = true;
+      syncRankButtons();
+    } else {
+      var map = {
+        nickname_required: '닉네임을 1자 이상 적어 주세요.',
+        bad_score: '점수를 확인하지 못했습니다. 잠시 뒤 다시 시도해 주세요.',
+        bad_age: '나이 정보를 확인하지 못했습니다.',
+        busy: '지금 등록이 몰리고 있습니다. 잠시 뒤 다시 눌러 주세요.',
+        full: '명예의 전당이 가득 차서 더 등록할 수 없습니다.'
+      };
+      regSay('fail', map[(res && res.error) || ''] || '등록하지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
+      btn.textContent = '다시 등록';
+      btn.disabled = false;
+    }
+  }).catch(function(){
+    rankBusy = false;
+    btn.textContent = '다시 등록';
+    btn.disabled = false;
+    regSay('fail', '연결이 막혀 등록하지 못했습니다. 브라우저에서 nolja-kr.github.io/life-kr 을 열어 다시 시도해 주세요.');
+  });
+}
+
 function renderAll(){
   if(!S) return;
   renderAvatar(); renderHud(); renderStats(); renderTurn(); renderChoices(); renderWish();
@@ -2949,7 +3211,7 @@ function endFacts(){
 
 function gradeOf(){
   var s = S.stats;
-  var score = s.happy*1.4 + s.rel*1.0 + s.know*0.4 + s.health*0.3 + Math.max(-20, Math.min(22, S.money/1500));
+  var score = baseScore();
   var g;
   if(score >= 258) g = {g:'S', l:'인생을 두 번 산 셈' };
   else if(score >= 218) g = {g:'A', l:'잘 살았다' };
@@ -2968,6 +3230,8 @@ function showEnding(){
   $('end-verdict').textContent = '“' + vt + '”';
   $('end-grade').textContent = g.g;
   $('end-gradelabel').textContent = g.l;
+  $('end-score').textContent = fmtScore(finalScore()) + '점';
+  syncRankButtons();
 
   $('end-facts').innerHTML =
     '<div><span class="k">마지막 직업</span><span class="v">' + esc(f.jobTitle) + '</span></div>' +
@@ -3209,6 +3473,15 @@ function init(){
   $('btn-fb-end').addEventListener('click', openFeedback);
   $('btn-fb-x').addEventListener('click', closeFeedback);
   $('btn-fb-send').addEventListener('click', sendFeedback);
+  $('btn-rank-start').addEventListener('click', openRanking);
+  $('btn-rank-end').addEventListener('click', openRanking);
+  $('btn-rank-reg').addEventListener('click', openReg);
+  $('btn-rank-x').addEventListener('click', closeRanking);
+  $('rankmodal').addEventListener('click', function(e){ if(e.target === this) closeRanking(); });
+  $('btn-reg-x').addEventListener('click', closeReg);
+  $('regmodal').addEventListener('click', function(e){ if(e.target === this) closeReg(); });
+  $('btn-reg-send').addEventListener('click', submitRank);
+  $('reg-nick').addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); submitRank(); } });
   $('fbmodal').addEventListener('click', function(e){ if(e.target === this) closeFeedback(); });
   var fbTypes = $('fb-types').querySelectorAll('.fb-type');
   for(var fbi=0; fbi<fbTypes.length; fbi++){
@@ -3224,12 +3497,14 @@ function init(){
   }
   document.addEventListener('keydown', function(e){
     if(e.key === 'Escape'){
+      if(isRegOpen()){ closeReg(); return; }
+      if(isRankOpen()){ closeRanking(); return; }
       if(isFeedbackOpen()){ closeFeedback(); return; }
       if(isAvModalOpen()){ closeAvModal(); return; }
       closePeek();
       return;
     }
-    if(isAvModalOpen()) return;
+    if(isAvModalOpen() || isRankOpen() || isRegOpen()) return;
     if(!S || !S.pending || S.result) return;
     var n = parseInt(e.key, 10);
     if(n >= 1 && n <= S.pending.choices.length){
