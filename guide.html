@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F4EEE2">
+<meta name="color-scheme" content="light">
+<title>플레이 가이드 &amp; FAQ · 인생 한 판</title>
+<meta name="description" content="인생 한 판 플레이 방법과 자주 묻는 질문. 출생 배경 6개 지역·3단계 집안·12가지 타고난 것, 나이대별 사건 흐름, 전생 기록 확인법, 모바일·저장·광고 관련 안내를 정리했습니다.">
+<link rel="canonical" href="https://nolja-kr.github.io/life-kr/guide.html">
+<meta property="og:title" content="플레이 가이드 &amp; FAQ · 인생 한 판">
+<meta property="og:description" content="태어나서 죽을 때까지, 선택은 당신 몫. 처음 시작하는 분을 위한 안내.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://nolja-kr.github.io/life-kr/guide.html">
+<meta property="og:image" content="https://nolja-kr.github.io/life-kr/hero.png">
+<meta property="og:image:alt" content="인생 한 판 일러스트">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231A1712'/%3E%3Ccircle cx='32' cy='30' r='13' fill='%23F4EEE2'/%3E%3Cpath d='M32 47v5M24 52h16' stroke='%23C0472C' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./site.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"한 판에 얼마나 걸리나요?","acceptedAnswer":{"@type":"Answer","text":"보통 5~10분입니다. 100세까지 살면 조금 더 걸립니다. 자동 진행을 켜면 선택지가 나올 때만 멈춥니다."}},
+{"@type":"Question","name":"게임 결과가 서버에 저장되나요?","acceptedAnswer":{"@type":"Answer","text":"아니요. 이름·능력치·전생 기록은 브라우저의 localStorage에만 저장되고 서버로 보내지 않습니다."}},
+{"@type":"Question","name":"휴대폰에서도 할 수 있나요?","acceptedAnswer":{"@type":"Answer","text":"네. 세로 화면에 맞춘 반응형 화면이며 PC와 같은 내용으로 플레이할 수 있습니다. 설치나 회원가입은 필요 없습니다."}},
+{"@type":"Question","name":"몇 살까지 살 수 있나요?","acceptedAnswer":{"@type":"Answer","text":"최대 100세입니다. 100세가 되면 그해에 인생이 끝나고 엔딩 화면으로 넘어갑니다."}}
+]}
+</script>
+  <!-- Google Analytics (GA4) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-99JFJL523X"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-99JFJL523X');
+  </script>
+</head>
+<body>
+<header class="site-head">
+  <div class="head-in">
+    <a class="brand" href="./">인생 <span>한 판</span></a>
+    <nav class="nav" aria-label="주요 메뉴">
+      <a href="./guide.html" aria-current="page">플레이 가이드</a>
+      <a href="./mechanics.html">구조 해설</a>
+      <a href="./updates.html">업데이트</a>
+      <a href="./about.html">소개</a>
+      <a href="./privacy.html">개인정보처리방침</a>
+      <a class="play" href="./">게임하기</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="kicker">Play Guide</p>
+  <h1>플레이 가이드 &amp; 자주 묻는 질문</h1>
+  <p class="lede">태어나기 버튼 한 번이면 시작입니다. 한 해에 한 살씩 먹고, 그해에 찾아온 일에 답하다 보면 어느새 엔딩입니다. 처음 하시는 분이 헤매지 않도록 시작부터 기록 확인까지 순서대로 정리했습니다.</p>
+
+  <nav class="toc" aria-label="목차">
+    <p>목차</p>
+    <ol>
+      <li><a href="#start">시작하는 법</a></li>
+      <li><a href="#birth">출생 배경은 어떻게 정해지나요</a></li>
+      <li><a href="#flow">나이대별로 무엇이 일어나나요</a></li>
+      <li><a href="#special">히든 루트와 100세 상한</a></li>
+      <li><a href="#past">전생 기록 확인법</a></li>
+      <li><a href="#faq">자주 묻는 질문</a></li>
+    </ol>
+  </nav>
+
+  <h2 id="start">시작하는 법</h2>
+  <ol>
+    <li><b>태어나기</b> — 시작 화면에서 <b>태어나기</b>를 누르면 이번 판의 이름·성별·태어난 곳·집안 형편이 담긴 출생신고 카드가 나옵니다.</li>
+    <li><b>출생신고 확인</b> — 사는 곳, 집안 형편, 부모 직업, 형제, 타고난 것(특성) 다섯 가지를 봅니다. 마음에 들지 않으면 <b>다시 뽑기</b>로 새로 뽑을 수 있고, 횟수 제한은 없습니다.</li>
+    <li><b>이 인생으로 살기</b> — 결정했으면 누릅니다. 0세부터 매년 한 살씩 늘어납니다.</li>
+    <li><b>다음 해</b> — 누를 때마다 1년이 지나고, 그해의 사건과 선택지가 나옵니다. 선택지가 있으면 <b>2~4개 중 하나</b>를 고르고, 결과 카드에서 능력치와 자산 변화를 확인합니다.</li>
+    <li><b>엔딩</b> — 사망하면 향년 나이, 한 줄 평, 등급, 재산·결혼·자녀 같은 인생 요약과 전성기·연대기 카드가 나옵니다.</li>
+  </ol>
+
+  <div class="card">
+    <h3>화면 아래 버튼</h3>
+    <ul>
+      <li><b>자동</b> — 켜 두면 알아서 다음 해로 넘어갑니다. 선택지가 나오면 자동으로 멈춥니다.</li>
+      <li><b>1× / 2× / 4×</b> — 자동 진행 속도입니다. 1.4초·0.7초·0.3초 간격이고, 고른 속도는 다음 방문에도 기억됩니다.</li>
+      <li><b>엿보기</b> — 같은 날 태어난 다른 사람의 지금을 재미로 봅니다. 인생에는 영향을 주지 않습니다.</li>
+      <li><b>🪄 소원권</b> — 선택지 화면에서 켜면 그 선택의 결과가 좋은 쪽으로 바뀝니다. 자세한 내용은 아래 FAQ에 있습니다.</li>
+    </ul>
+  </div>
+
+  <h2 id="birth">출생 배경은 어떻게 정해지나요</h2>
+  <p>출생은 운입니다. 선택할 수 없고, 매 판 무작위로 정해집니다. 실제 게임 코드에 들어 있는 값은 다음과 같습니다.</p>
+
+  <h3>사는 곳 — 6개 지역</h3>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>지역</th><th class="num">나올 확률</th><th>능력치 보정</th></tr></thead>
+    <tbody>
+      <tr><td>서울 강남</td><td class="num">9.1%</td><td>지식 +6, 관계 −2</td></tr>
+      <tr><td>서울 변두리</td><td class="num">18.2%</td><td>관계 +4, 행복 +1</td></tr>
+      <tr><td>경기 신도시</td><td class="num">20.5%</td><td>지식 +2, 행복 +2</td></tr>
+      <tr><td>천안·아산</td><td class="num">22.7%</td><td>건강 +2, 관계 +3</td></tr>
+      <tr><td>부산</td><td class="num">15.9%</td><td>행복 +4, 관계 +2</td></tr>
+      <tr><td>군 단위 시골</td><td class="num">13.6%</td><td>건강 +5, 관계 +6, 지식 −4</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>집안 형편 — 3단계</h3>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>형편</th><th class="num">확률</th><th>부모 직업 예시</th><th>능력치 보정</th></tr></thead>
+    <tbody>
+      <tr><td>상</td><td class="num">20%</td><td>병원 원장, 중견기업 임원, 건설회사 대표, 변호사, 건물주</td><td>지식 +5, 건강 +4, 행복 +3</td></tr>
+      <tr><td>중</td><td class="num">55%</td><td>회사원, 공무원, 교사, 은행원, 기술자, 가게 사장</td><td>지식 +1, 행복 +1</td></tr>
+      <tr><td>하</td><td class="num">25%</td><td>일용직, 식당 주방, 경비원, 청소원, 농사, 택배 기사</td><td>관계 +3, 건강 −4, 행복 −2</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>형제와 타고난 것</h3>
+  <p>형제는 외동 24%, 1명 40%, 2명 26%, 3명 10%입니다. 남아라면 형·누나·여동생·남동생, 여아라면 오빠·언니·남동생·여동생 중에서 겹치지 않게 정해집니다. 이름은 성 20종과 남녀 이름 각 20종을 조합하고, 남녀 비율은 50 대 50, 출생 연도는 1972년부터 2004년 사이입니다.</p>
+  <p>타고난 것(특성)은 12가지 중 하나가 붙고, 평생 능력치에 영향을 줍니다.</p>
+  <div class="tags">
+    <span class="tag">낯가림 지식+6 관계−6</span>
+    <span class="tag">악바리 건강+5 행복−5</span>
+    <span class="tag">눈치 관계+7 지식+2</span>
+    <span class="tag">무던함 행복+7 지식−2</span>
+    <span class="tag">말재주 관계+8 지식−2</span>
+    <span class="tag">손재주 지식+4 건강+3</span>
+    <span class="tag">허약함 건강−11 지식+5</span>
+    <span class="tag">체력 건강+11 행복+2</span>
+    <span class="tag">예민함 지식+8 행복−6</span>
+    <span class="tag">낙천 행복+9 관계+2</span>
+    <span class="tag">고집 지식+3 관계−4 건강+2</span>
+    <span class="tag">겁 많음 건강+5 행복−3</span>
+  </div>
+  <p>네 가지 능력치는 건강 52 · 행복 52 · 지식 50 · 관계 50에서 시작해 지역·집안·특성 보정을 더한 뒤 12에서 92 사이로 맞춰집니다. 자산은 0만 원에서 출발합니다.</p>
+
+  <h2 id="flow">나이대별로 무엇이 일어나나요</h2>
+  <p>사건은 나이 범위가 정해져 있고, 그 범위 안에 들어야 뽑힙니다. 전체 132개 사건의 시작 나이를 나이대로 나누면 이렇게 됩니다.</p>
+  <div class="grid">
+    <div class="stat"><b>10</b><span>0~6세 유년기</span></div>
+    <div class="stat"><b>12</b><span>7~12세 초등학생</span></div>
+    <div class="stat"><b>20</b><span>13~19세 중·고등학생</span></div>
+    <div class="stat"><b>32</b><span>20대</span></div>
+    <div class="stat"><b>12</b><span>30대</span></div>
+    <div class="stat"><b>12</b><span>40대</span></div>
+    <div class="stat"><b>13</b><span>50대</span></div>
+    <div class="stat"><b>10</b><span>60대</span></div>
+    <div class="stat"><b>11</b><span>70세 이상</span></div>
+  </div>
+  <ul>
+    <li><b>유년기·학창 시절</b> — 첫 단어, 유치원, 부모님 싸움, 시험, 진로 선택처럼 되돌아보면 장면이 남는 일들이 나옵니다. 학력이나 특성화고 취업 같은 갈림길도 여기서 정해집니다.</li>
+    <li><b>20대</b> — 사건이 가장 많은 구간입니다. 대학, 첫 취업, 첫 월급, 연애, 결혼, 독립, 군 복무 같은 큰 갈림길이 몰려 있습니다.</li>
+    <li><b>30~50대</b> — 승진, 이직, 창업, 자녀, 건강검진, 부모님 병간호처럼 이미 정해진 삶을 관리하는 사건이 이어집니다.</li>
+    <li><b>60대 이후</b> — 정년, 은퇴, 손주, 배우자와의 이별, 마지막 정리 같은 사건이 나옵니다.</li>
+  </ul>
+  <p>그해에 조건을 만족하는 사건이 하나도 없으면, 나이대별로 준비된 잡담 문장(전체 122줄) 중 하나가 그해를 채웁니다. 사건은 한 인생에서 한 번만 나오고, 성별·직업·집안·이미 지나온 선택 같은 조건을 통과해야 뽑힙니다.</p>
+
+  <h2 id="special">히든 루트와 100세 상한</h2>
+  <h3>직업군인 루트</h3>
+  <p>학군(ROTC)·사관학교·부사관 중 하나를 고르면 임관해서 계급이 오르는 생활 사건이 따로 열립니다. 여성 캐릭터도 같은 루트를 탈 수 있고, 병과는 인사·병무, 군수·보급, 통신·정보, 의무 중에서 고릅니다. 전역하면 민간 직업으로 넘어갑니다.</p>
+  <h3>전시 상황</h3>
+  <p>낮은 확률로 한반도 비상사태가 터집니다. 참전, 구호 지원, 피란, 전시 특수 같은 선택이 열리고, 참전하면 훈장과 군복 차림이 인생 기록에 남습니다. 선택에 따라 목숨을 잃을 수도 있습니다.</p>
+  <h3>소원권</h3>
+  <p>공유하기를 누르면 소원권을 받습니다. 처음 방문한 사람에게 1장이 기본으로 있고, 하루 3장까지 모을 수 있습니다. 선택지 화면에서 켜면 그 선택의 음수 효과와 자산 감소가 뒤집히고, 확률로 갈리는 결과는 가장 좋은 쪽으로 바뀝니다.</p>
+  <h3>100세 상한</h3>
+  <p>나이는 100세를 넘지 않습니다. 99세까지는 매년 사망 확률을 굴리고, 100세가 되는 해에는 확률과 상관없이 인생이 끝납니다. 엔딩의 향년은 최대 100세입니다.</p>
+
+  <h2 id="past">전생 기록 확인법</h2>
+  <p>죽고 나면 그 판의 이름·향년·출생 지역·마지막 직업·생몰 연도가 이 브라우저에 저장됩니다. 시작 화면 아래 <b>전생 기록 보기</b>를 누르면 최근 10판까지 볼 수 있고, 엔딩 화면의 <b>전생 기록</b> 버튼으로도 열립니다.</p>
+  <ul>
+    <li>기록은 서버가 아니라 브라우저 저장소(localStorage)에 남습니다. PC와 휴대폰은 각각 따로 쌓입니다.</li>
+    <li>브라우저 방문 기록·사이트 데이터를 지우거나 시크릿 창을 닫으면 기록도 함께 사라집니다.</li>
+    <li>엔딩 화면의 <b>결과 복사</b>를 누르면 이름·능력치·재산·한 줄 평이 글로 복사되어 어디든 붙여 둘 수 있습니다.</li>
+    <li>인생 연대기의 구간 카드는 <b>⬇</b> 버튼으로 포토카드(PNG, 600×820)로 저장됩니다.</li>
+  </ul>
+
+  <h2 id="faq">자주 묻는 질문</h2>
+
+  <details open>
+    <summary>한 판에 얼마나 걸리나요?</summary>
+    <div class="body"><p>보통 5~10분입니다. 100세까지 살면 조금 더 걸립니다. 자동 진행을 켜 두면 선택지가 나올 때만 멈추므로, 이동 중이나 잠들기 전에 틀어 두기 좋습니다.</p></div>
+  </details>
+
+  <details>
+    <summary>결과가 저장되나요? 서버로 보내지나요?</summary>
+    <div class="body"><p>게임 기록은 브라우저 저장소에만 남고 서버로 보내지 않습니다. 최근 10판의 요약과 태어난 횟수, 소원권 장수, 자동 진행 속도만 저장합니다. 방문 통계(Google Analytics)와 광고(Google AdSense)에 대해서는 <a class="inline" href="./privacy.html">개인정보처리방침</a>에 적어 두었습니다.</p></div>
+  </details>
+
+  <details>
+    <summary>휴대폰에서도 할 수 있나요? PC와 내용이 다른가요?</summary>
+    <div class="body"><p>휴대폰·태블릿·PC 모두 같은 내용으로 플레이할 수 있습니다. 세로 화면에 맞춘 반응형 화면이라 한 손으로도 진행됩니다. 설치나 회원가입, 앱스토어 결제는 없습니다.</p></div>
+  </details>
+
+  <details>
+    <summary>인터넷이 느리거나 끊기면 어떻게 되나요?</summary>
+    <div class="body"><p>게임 자체는 브라우저에서 도는 프로그램이라 연결이 끊겨도 진행됩니다. 다만 글꼴과 광고는 인터넷에서 불러오므로, 연결이 없으면 기본 글꼴로 보일 수 있습니다.</p></div>
+  </details>
+
+  <details>
+    <summary>같은 인생을 다시 해 볼 수 있나요?</summary>
+    <div class="body"><p>없습니다. 태어날 때마다 이름·지역·집안·특성이 새로 뽑히기 때문에 한 번 지나간 인생은 다시 나오지 않습니다. 마음에 들지 않으면 다시 태어나기를 누르면 됩니다.</p></div>
+  </details>
+
+  <details>
+    <summary>이건 운인가요, 선택인가요?</summary>
+    <div class="body"><p>출생은 운이고, 그 뒤는 선택입니다. 어디서 태어났는지는 정할 수 없지만, 그해에 무엇을 고르느냐에 따라 능력치·자산·직업·관계가 달라집니다. 같은 출생이라도 엔딩 등급이 갈리는 이유입니다.</p></div>
+  </details>
+
+  <details>
+    <summary>몇 살까지 살 수 있나요?</summary>
+    <div class="body"><p>최대 100세입니다. 나이가 들수록 사망 확률이 올라가고, 건강이 낮거나 행복이 바닥이면 더 위험해집니다. 100세가 되면 그해에 인생이 끝납니다.</p></div>
+  </details>
+
+  <details>
+    <summary>소원권은 어떻게 모으나요?</summary>
+    <div class="body"><p>시작 화면이나 엔딩 화면에서 <b>공유하고 소원권 받기</b>를 누르면 1장을 받습니다. 실제로 공유하지 않아도 복사 시도만으로 인정되고, 하루 3장까지 받을 수 있습니다. 처음 방문하면 1장이 기본으로 들어 있습니다.</p></div>
+  </details>
+
+  <details>
+    <summary>광고가 나오나요?</summary>
+    <div class="body"><p>사이트 운영을 위해 Google AdSense 광고가 표시될 수 있습니다. 광고에 쓰이는 쿠키와 맞춤형 광고를 끄는 방법은 <a class="inline" href="./privacy.html">개인정보처리방침</a>에 안내되어 있습니다.</p></div>
+  </details>
+
+  <details>
+    <summary>오류를 발견했어요. 어디에 알리나요?</summary>
+    <div class="body"><p>게임 화면 아래 <b>🐛 오류 제보 / 문의</b>를 누르면 창이 열립니다. 어떤 화면에서 무엇이 잘못됐는지 적어 보내 주시면 됩니다. 연락처는 비워 두어도 되고, 답장을 받고 싶을 때만 적으시면 됩니다. <a class="inline" href="./index.html?fb=1">문의 창 바로 열기</a></p></div>
+  </details>
+
+  <details>
+    <summary>저장된 기록을 지우고 싶어요.</summary>
+    <div class="body"><p>브라우저 설정에서 이 사이트의 쿠키·사이트 데이터를 삭제하면 전생 기록과 소원권, 자동 속도 설정이 모두 지워집니다. 게임 안에 따로 삭제 버튼은 없습니다.</p></div>
+  </details>
+
+  <div class="btnrow">
+    <a class="btn" href="./">지금 한 판 시작하기</a>
+    <a class="btn ghost" href="./mechanics.html">확률과 구조 보기</a>
+  </div>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <nav class="foot-links" aria-label="바닥글 메뉴">
+      <a href="./">게임하기</a>
+      <a href="./guide.html">플레이 가이드</a>
+      <a href="./mechanics.html">구조 해설</a>
+      <a href="./updates.html">업데이트</a>
+      <a href="./about.html">소개</a>
+      <a href="./privacy.html">개인정보처리방침</a>
+      <a href="./index.html?fb=1">오류 제보 / 문의</a>
+    </nav>
+    <p class="foot-meta">인생 한 판 · 한국 인생 시뮬레이터 · 한 판 5~10분 · 15세 이용가<br>실제 인물·단체와 무관한 가상 이야기입니다.</p>
+  </div>
+</footer>
+</body>
+</html>

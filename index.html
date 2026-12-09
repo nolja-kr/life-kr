@@ -145,6 +145,9 @@ body[data-amb="dark"] .amb::after{opacity:1;background:radial-gradient(120% 90% 
 .teaser p{margin:0;font-size:16px;line-height:1.64;color:#2A241C;word-break:keep-all;font-weight:500}
 .start-bot{display:flex;flex-direction:column;gap:8px;margin-top:16px;text-align:center}
 .start-foot{margin-top:auto;padding:20px 0 4px;text-align:center}
+.foot-nav{display:flex;flex-wrap:wrap;justify-content:center;gap:1px 10px;margin:2px 0 4px;font-size:12.5px;font-weight:700}
+.foot-nav a{color:var(--sub);text-decoration:none;padding:5px 2px}
+.foot-nav a:hover{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
 .tiny{font-size:12.5px;color:var(--sub);margin:0;line-height:1.6;text-align:center}
 .tiny.muted{color:#9A9081}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
@@ -579,6 +582,13 @@ textarea.fb-input{min-height:104px}
       <p class="tiny muted">한 판 5~10분 · 15세 이용가</p>
       <p class="tiny muted">모든 기록은 이 브라우저에만 저장됩니다</p>
       <div><button id="btn-fb-start" class="linkish fb-link" type="button">🐛 오류 제보 / 문의</button></div>
+      <nav class="foot-nav" aria-label="사이트 안내">
+        <a href="./guide.html">플레이 가이드</a>
+        <a href="./mechanics.html">구조 해설</a>
+        <a href="./updates.html">업데이트</a>
+        <a href="./about.html">소개</a>
+        <a href="./privacy.html">개인정보처리방침</a>
+      </nav>
     </div>
   </section>
 
@@ -661,6 +671,13 @@ textarea.fb-input{min-height:104px}
     <hr class="hair">
     <p class="tiny muted">실제 인물·단체와 무관한 가상 이야기입니다. 15세 이용가.<br>선택과 기록은 이 브라우저에만 남습니다.</p>
     <div style="text-align:center;margin-top:6px"><button id="btn-fb-end" class="linkish fb-link" type="button">🐛 오류 제보 / 문의</button></div>
+    <nav class="foot-nav" aria-label="사이트 안내" style="margin-bottom:10px">
+      <a href="./guide.html">플레이 가이드</a>
+      <a href="./mechanics.html">구조 해설</a>
+      <a href="./updates.html">업데이트</a>
+      <a href="./about.html">소개</a>
+      <a href="./privacy.html">개인정보처리방침</a>
+    </nav>
   </section>
 
   <section id="s-past" class="screen scroll" aria-label="전생 기록">
@@ -2945,10 +2962,10 @@ function gradeOf(){
 function showEnding(){
   closePeek();
   setAuto(false);
-  var f = endFacts(), g = gradeOf();
+  var f = endFacts(), g = gradeOf(), vt = verdictFor();
   $('end-title').textContent = '향년 ' + S.age + '세';
   $('end-life').textContent = S.p.birthYear + '년 ' + S.p.birthMonth + '월 ' + S.p.birthDay + '일 — ' + S.year + '년 · ' + S.age + '년을 살았다';
-  $('end-verdict').textContent = '“' + verdictFor() + '”';
+  $('end-verdict').textContent = '“' + vt + '”';
   $('end-grade').textContent = g.g;
   $('end-gradelabel').textContent = g.l;
 
@@ -2992,6 +3009,34 @@ function showEnding(){
     }
   }, 0);
   savePast();
+  trackEnding(g, vt);
+}
+
+/* 엔딩 통계: 한 판에 한 번만, gtag가 있을 때만 보낸다.
+   광고 차단기 등으로 gtag가 없으면 아무것도 하지 않고 오류도 내지 않는다. */
+function trackEnding(g, vt){
+  if(!S || S.trackEnded) return;
+  if(typeof gtag !== 'function') return;
+  S.trackEnded = true;
+  var routes = [];
+  if(S.flags){
+    if(S.flags.mil === '학군' || S.flags.mil === '사관' || S.flags.mil === '부사관') routes.push('직업군인');
+    if(S.flags.medal) routes.push('훈장');
+    if(S.flags.war) routes.push('전시참전');
+    if(S.flags.warRich) routes.push('전시특수');
+    if(S.flags.jail) routes.push('수감');
+  }
+  if(S.wish && S.wish.used) routes.push('소원권');
+  try{
+    gtag('event', 'game_ending', {
+      ending_title: String(vt || '').slice(0, 100),
+      ending_grade: (g && g.g) || '',
+      final_age: S.age,
+      birth_bg: S.p.region.name + ' · ' + S.p.home.key + ' 집안',
+      play_count: birthCount,
+      hidden_route: routes.length ? routes.join(',') : 'none'
+    });
+  }catch(e){}
 }
 
 function savePast(){
@@ -3192,6 +3237,9 @@ function init(){
       if(el && el.classList.contains('on')) choose(n-1);
     }
   });
+  try{
+    if(/[?&]fb=1(&|$)/.test(location.search)) openFeedback();
+  }catch(e){}
 }
 
 /* ============================================================

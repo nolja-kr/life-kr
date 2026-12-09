@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F4EEE2">
+<meta name="color-scheme" content="light">
+<title>업데이트 기록 &amp; 개발 노트 · 인생 한 판</title>
+<meta name="description" content="인생 한 판에 실제로 반영된 변경을 사용자 관점에서 정리했습니다. 콘텐츠·정책 페이지 신설, 100세 수명 상한, 오류 제보 창구, 여군 장교 루트, 소원권, UI 개편까지.">
+<link rel="canonical" href="https://nolja-kr.github.io/life-kr/updates.html">
+<meta property="og:title" content="업데이트 기록 &amp; 개발 노트 · 인생 한 판">
+<meta property="og:description" content="언제 무엇이 바뀌었는지, 왜 그렇게 바꿨는지.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://nolja-kr.github.io/life-kr/updates.html">
+<meta property="og:image" content="https://nolja-kr.github.io/life-kr/hero.png">
+<meta property="og:image:alt" content="인생 한 판 일러스트">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231A1712'/%3E%3Ccircle cx='32' cy='30' r='13' fill='%23F4EEE2'/%3E%3Cpath d='M32 47v5M24 52h16' stroke='%23C0472C' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./site.css">
+  <!-- Google Analytics (GA4) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-99JFJL523X"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-99JFJL523X');
+  </script>
+</head>
+<body>
+<header class="site-head">
+  <div class="head-in">
+    <a class="brand" href="./">인생 <span>한 판</span></a>
+    <nav class="nav" aria-label="주요 메뉴">
+      <a href="./guide.html">플레이 가이드</a>
+      <a href="./mechanics.html">구조 해설</a>
+      <a href="./updates.html" aria-current="page">업데이트</a>
+      <a href="./about.html">소개</a>
+      <a href="./privacy.html">개인정보처리방침</a>
+      <a class="play" href="./">게임하기</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="kicker">Release Notes</p>
+  <h1>업데이트 기록 &amp; 개발 노트</h1>
+  <p class="lede">게임이 어떻게 달라졌는지 사용자 눈높이로 적었습니다. 숫자와 문구를 고칠 때는 되도록 이유도 함께 남깁니다. 한 판을 다시 해 봤을 때 달라진 점을 찾기 좋게, 최근 것부터 놓았습니다.</p>
+
+  <ol class="timeline">
+    <li>
+      <p class="date">2026.12.09</p>
+      <h3>안내 페이지 다섯 장과 사이트 지도 정비</h3>
+      <ul>
+        <li>게임 외에 읽을거리를 만들었습니다. <b>플레이 가이드</b>, <b>구조 해설</b>, <b>업데이트</b>, <b>소개</b>, <b>개인정보처리방침</b> 다섯 페이지입니다.</li>
+        <li>모든 페이지 위아래에 같은 메뉴를 넣어, 게임과 안내 사이를 오가기 쉽게 했습니다.</li>
+        <li>사이트 지도(sitemap.xml)에 새 페이지 주소를 모두 등록했습니다.</li>
+        <li>안내 페이지의 <b>오류 제보 / 문의</b> 링크를 누르면 게임의 제보 창이 바로 열립니다.</li>
+        <li>방문 통계(Google Analytics 4)를 연결했습니다. 어떤 글이 읽히는지, 게임이 어디서 끝나는지 숫자로 보려는 목적이며, 이름·연락처는 수집하지 않습니다.</li>
+        <li>엔딩에 도달했을 때만 익명 통계 이벤트(<b>game_ending</b>)를 한 번 보내도록 했습니다. 나이·등급·출생 배경·몇 번째 인생인지·특수 경로 여부만 담고, 이름이나 연락처는 담지 않습니다. 방문 통계 도구가 없거나 광고 차단으로 막힌 환경에서는 아무것도 보내지 않고, 오류도 나지 않습니다.</li>
+      </ul>
+    </li>
+    <li>
+      <p class="date">2026.12.08</p>
+      <h3>오류 제보 창구, 그리고 여군 장교 루트</h3>
+      <ul>
+        <li>시작 화면과 엔딩 화면 아래에 <b>🐛 오류 제보 / 문의</b> 버튼을 넣었습니다. 유형을 고르고 내용을 적어 보내면 운영자에게 전달됩니다. 연락처는 선택이라 비워 두어도 됩니다.</li>
+        <li>보낼 때 지금 화면·나이·성별·화면 크기 같은 진행 정보가 함께 갑니다. 어떤 상황에서 생긴 문제인지 확인하려는 목적이고, 이름은 보내지 않습니다.</li>
+        <li>전송이 막힌 환경(앱 안 화면 등)에서는 실패 이유와 브라우저에서 다시 여는 방법을 안내하도록 문구를 다듬었습니다.</li>
+        <li>여성 캐릭터도 <b>학군(ROTC)·사관학교·부사관</b> 루트를 탈 수 있게 했습니다. 임관 후 병과 선택과 계급 상승, 전역 후 민간 전환까지 남성과 같습니다.</li>
+        <li>첫 월급 사건을 18세부터 볼 수 있게 했습니다. 특성화고 취업반처럼 일찍 사회에 나오는 길을 반영했습니다.</li>
+        <li>표지 영상이 재생되지 않는 화면(미니앱, 자동재생 차단)에서는 같은 장면의 움직이는 이미지로 자연스럽게 바뀌도록 했습니다.</li>
+        <li>4~6세 외형 표시에 <b>유치원</b> 단계를 넣었습니다.</li>
+      </ul>
+    </li>
+    <li>
+      <p class="date">2026.12.07</p>
+      <h3>수명 100세 상한, 화면 전면 개편, 소원권</h3>
+      <ul>
+        <li>아무리 건강해도 <b>100세</b>를 넘지 않도록 고정했습니다. 100세가 되는 해에는 확률과 상관없이 인생이 끝나고, 100세 전용 마무리 문장이 나옵니다. 그전까지는 99세까지 사망 확률을 굴립니다.</li>
+        <li>화면을 처음부터 다시 짰습니다. 일러스트 위에 제목을 올리고, 사건 카드와 결과 카드를 나눴으며, 초상을 눌러 크게 보는 창과 상황별 배경을 넣었습니다.</li>
+        <li>웹툰풍 캐릭터 일러스트 26종을 적용하고, 그 뒤 성별·나이대·체형에 맞춰 그림을 고르는 규칙을 다듬었습니다.</li>
+        <li><b>소원권</b>을 넣었습니다. 공유하면 하루 3장까지 받고, 선택지에서 쓰면 나쁜 결과가 좋은 쪽으로 바뀝니다. 엔딩에 몇 장을 썼는지 남습니다.</li>
+        <li>전성기와 인생 연대기 카드를 엔딩에 넣고, 구간별 초상을 포토카드(PNG)로 저장할 수 있게 했습니다.</li>
+        <li>구글 서치콘솔 인증 파일과 robots.txt, sitemap.xml을 넣어 검색에 잡히도록 했습니다.</li>
+        <li>성별·직업·상황이 어긋나는 문장을 정리하고, 유년기 초상 네 종을 같은 그림체로 다시 그렸습니다.</li>
+      </ul>
+    </li>
+  </ol>
+
+  <h2>개발 노트</h2>
+  <div class="card">
+    <h3>왜 사건을 132개나 넣었나</h3>
+    <p>한 판이 5~10분이라 짧은데, 매번 같은 사건이 나오면 두 번째 판부터 읽는 재미가 사라집니다. 사건을 나이대별로 나눠 두면 20대에는 취업·연애·결혼이, 60대 이후에는 은퇴·건강·이별이 나옵니다. 같은 사건도 한 인생에서 한 번만 나오게 막아 두었습니다.</p>
+  </div>
+  <div class="card">
+    <h3>왜 확률을 공개하나</h3>
+    <p>인생 시뮬레이터는 어차피 운이 크게 작용합니다. 그 운이 어디서 오는지 숨기면 억울한 느낌만 남습니다. 사망 확률표와 등급 공식을 <a class="inline" href="./mechanics.html">구조 해설</a>에 그대로 적어 둔 이유입니다. 건강을 관리하면 80대까지 갈 확률이 실제로 올라간다는 걸 알고 선택하면, 선택이 조금 더 무거워집니다.</p>
+  </div>
+  <div class="card">
+    <h3>왜 기록을 서버에 저장하지 않나</h3>
+    <p>회원가입도 로그인도 없는 사이트라, 기록을 서버에 두려면 계정 체계가 필요해집니다. 전생 기록은 브라우저에만 두고, 대신 결과 복사와 포토카드 저장으로 남길 수 있게 했습니다. 브라우저 데이터를 지우면 기록도 사라진다는 점은 감수한 부분입니다.</p>
+  </div>
+  <div class="card">
+    <h3>문의 창구를 왜 따로 만들었나</h3>
+    <p>페이지 어디에도 운영자 메일 주소를 적지 않으려고 했습니다. 주소를 적으면 스팸 수집 대상이 되고, 개인 정보가 페이지에 그대로 남습니다. 그래서 게임 안의 창에서 내용을 적어 보내면 별도 접수 경로로 운영자에게 전달되는 구조를 택했습니다.</p>
+  </div>
+
+  <h2>앞으로</h2>
+  <ul>
+    <li>나이대별 사건을 조금 더 늘려 30~50대의 반복감을 줄이는 것</li>
+    <li>직업별 서사(자영업·프리랜서·직업군인)의 분량을 맞추는 것</li>
+    <li>엔딩 화면에서 지난 인생과 이번 인생을 나란히 비교하는 화면</li>
+  </ul>
+  <p>바뀐 점이 이상하거나 문구가 어색한 곳이 있으면 <a class="inline" href="./index.html?fb=1">오류 제보 / 문의</a>로 알려 주세요. 다음 업데이트에 반영하겠습니다.</p>
+
+  <div class="btnrow">
+    <a class="btn" href="./">한 판 해 보기</a>
+    <a class="btn ghost" href="./about.html">사이트 소개</a>
+  </div>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <nav class="foot-links" aria-label="바닥글 메뉴">
+      <a href="./">게임하기</a>
+      <a href="./guide.html">플레이 가이드</a>
+      <a href="./mechanics.html">구조 해설</a>
+      <a href="./updates.html">업데이트</a>
+      <a href="./about.html">소개</a>
+      <a href="./privacy.html">개인정보처리방침</a>
+      <a href="./index.html?fb=1">오류 제보 / 문의</a>
+    </nav>
+    <p class="foot-meta">인생 한 판 · 한국 인생 시뮬레이터 · 한 판 5~10분 · 15세 이용가<br>실제 인물·단체와 무관한 가상 이야기입니다.</p>
+  </div>
+</footer>
+</body>
+</html>

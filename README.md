@@ -13,4 +13,6 @@ https://nolja-kr.github.io/life-kr/
 - **전시 이벤트**: 낮은 확률로 한반도 비상사태가 발생합니다. 자원입대·피란·사재기 중 선택, 참전하면 훈장과 군복 차림이 남습니다.
 - 기록은 브라우저 localStorage에만 저장됩니다.
 - **오류 제보·문의**: 시작·엔딩 화면 아래 `🐛 오류 제보 / 문의` 버튼 → 모달(유형·내용·연락처)에서 `[보내기]`. Google Apps Script 웹앱(`LifeKR_backend`, 저장소와 분리)이 운영자 메일로 접수하며, 페이지·저장소 어디에도 메일 주소와 `mailto:`가 없다. 보낸 사람 환경(버전·화면·나이·성별·화면 크기·UA)이 함께 전달된다. 단, Pickle 미니앱 화면은 외부 네트워크가 막혀 있어 전송이 안 되고, 그때는 안내 문구가 뜬다(브라우저에서 열어 보내야 한다).
+- **안내 페이지**: 게임 외에 `guide.html`(플레이 가이드·FAQ), `mechanics.html`(구조·확률 해설), `updates.html`(업데이트 기록), `about.html`(소개·문의), `privacy.html`(개인정보처리방침)을 두고 `site.css`를 공유한다. 게임 시작·엔딩 화면 아래 `foot-nav`에서 연결되며, `index.html?fb=1`로 열면 제보 모달이 바로 열린다. `sitemap.xml`에 6개 주소를 등록했다.
+- **엔딩 통계**: 엔딩이 렌더될 때 `gtag('event','game_ending',{ending_title, ending_grade, final_age, birth_bg, play_count, hidden_route})`를 한 판에 1회 전송한다. `typeof gtag === 'function'`일 때만 보내므로 GA4 태그가 없거나 광고 차단 환경에서도 오류가 없다.
 - 실제 인물·단체와 무관한 가상 이야기. 15세 이용가.

@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F4EEE2">
+<meta name="color-scheme" content="light">
+<title>시뮬레이션 구조 &amp; 확률 해설 · 인생 한 판</title>
+<meta name="description" content="인생 한 판이 어떻게 굴러가는지 코드 기준 숫자로 풀었습니다. 132개 사건과 154개 선택지, 사망 확률표, 능력치 계산, 엔딩 등급 공식, 전성기 카드, 같은 날 태어난 사람들까지.">
+<link rel="canonical" href="https://nolja-kr.github.io/life-kr/mechanics.html">
+<meta property="og:title" content="시뮬레이션 구조 &amp; 확률 해설 · 인생 한 판">
+<meta property="og:description" content="한 해에 무슨 일이 일어나고, 무엇이 사망을 부르고, 등급은 어떻게 매겨지는가.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://nolja-kr.github.io/life-kr/mechanics.html">
+<meta property="og:image" content="https://nolja-kr.github.io/life-kr/hero.png">
+<meta property="og:image:alt" content="인생 한 판 일러스트">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231A1712'/%3E%3Ccircle cx='32' cy='30' r='13' fill='%23F4EEE2'/%3E%3Cpath d='M32 47v5M24 52h16' stroke='%23C0472C' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./site.css">
+  <!-- Google Analytics (GA4) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-99JFJL523X"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-99JFJL523X');
+  </script>
+</head>
+<body>
+<header class="site-head">
+  <div class="head-in">
+    <a class="brand" href="./">인생 <span>한 판</span></a>
+    <nav class="nav" aria-label="주요 메뉴">
+      <a href="./guide.html">플레이 가이드</a>
+      <a href="./mechanics.html" aria-current="page">구조 해설</a>
+      <a href="./updates.html">업데이트</a>
+      <a href="./about.html">소개</a>
+      <a href="./privacy.html">개인정보처리방침</a>
+      <a class="play" href="./">게임하기</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="kicker">How It Works</p>
+  <h1>시뮬레이션 구조 &amp; 확률 해설</h1>
+  <p class="lede">인생 한 판은 주사위를 굴리는 게임이지만, 아무렇게나 굴리지는 않습니다. 한 해에 처리되는 순서, 사망 확률표, 엔딩 등급 공식까지 실제 코드에 들어 있는 숫자 그대로 풀어 봤습니다. 스포일러가 싫다면 엔딩을 한두 번 본 뒤에 읽으시길 권합니다.</p>
+
+  <nav class="toc" aria-label="목차">
+    <p>목차</p>
+    <ol>
+      <li><a href="#loop">한 해는 이렇게 흘러갑니다</a></li>
+      <li><a href="#money">돈과 건강은 어떻게 움직이나요</a></li>
+      <li><a href="#death">사망 확률표</a></li>
+      <li><a href="#events">사건 132개와 선택지 154개</a></li>
+      <li><a href="#ending">엔딩 등급은 어떻게 매기나요</a></li>
+      <li><a href="#eras">전성기와 인생 연대기</a></li>
+      <li><a href="#others">같은 날 태어난 다른 인생</a></li>
+      <li><a href="#wish">소원권의 계산</a></li>
+    </ol>
+  </nav>
+
+  <h2 id="loop">한 해는 이렇게 흘러갑니다</h2>
+  <p><b>다음 해</b>를 누르면 다섯 단계가 차례로 돌아갑니다.</p>
+  <ol>
+    <li><b>한 살을 먹습니다.</b> 나이와 연도를 1씩 올립니다.</li>
+    <li><b>정산합니다.</b> 나이에 따른 건강 감소, 직업 수입과 저축, 생활비·배우자·자녀 지출을 계산합니다.</li>
+    <li><b>죽음을 판정합니다.</b> 100세면 무조건, 그 전에는 사망 확률표에 따라 굴립니다.</li>
+    <li><b>사건을 뽑습니다.</b> 나이 범위와 조건을 통과한 사건 중에서 가중치대로 하나를 고릅니다. 이미 겪은 사건은 다시 나오지 않습니다.</li>
+    <li><b>선택과 결과.</b> 선택지가 있으면 고른 뒤 능력치·자산·직업·플래그가 바뀌고, 결과 문장이 기록에 남습니다.</li>
+  </ol>
+  <p>그해에 뽑힐 사건이 없으면 나이대별 잡담 122줄 중 하나가 그해를 채웁니다. 사건이 없는 해도 건강은 줄고 돈은 움직이므로, 조용한 해가 손해만은 아닙니다.</p>
+
+  <h2 id="money">돈과 건강은 어떻게 움직이나요</h2>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>항목</th><th>계산</th></tr></thead>
+    <tbody>
+      <tr><td>건강 감소</td><td>30~49세 연 −0.22 · 50~64세 −0.45 · 65~74세 −0.8 · 75세 이상 −1.5</td></tr>
+      <tr><td>행복의 영향</td><td>행복이 25 미만이면 매년 건강 −0.3 추가</td></tr>
+      <tr><td>건강 상한</td><td>92에서 멈춥니다. 아무리 관리해도 92를 넘지 않습니다.</td></tr>
+      <tr><td>저축</td><td>20세부터 연봉의 38%. 자녀가 있으면 28%.</td></tr>
+      <tr><td>생활비</td><td>직업이 없고 학생도 아니면 연 −420만 원</td></tr>
+      <tr><td>배우자</td><td>결혼 상태면 연 −260만 원</td></tr>
+      <tr><td>자녀</td><td>1명당 연 −380만 원, 최대 3명까지 합산</td></tr>
+      <tr><td>29세</td><td>직업이 없으면 중소기업 사원(연 3,000만 원)으로 자동 취업</td></tr>
+      <tr><td>62세</td><td>정년. 연금생활자(연 1,400만 원)로 바뀝니다.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>직업별 연봉은 대기업 사원 4,800 · 중소기업 사원 3,100 · 공무원 3,400 · 교사 3,700 · 생산직 사원 3,400 · 간호사 3,600 · 가게 사장 2,900 · 프리랜서 2,300 · 육군 장교 2,900 · 부사관 2,600만 원입니다. 자산은 만 원 단위로 표시되고, 최대 2억 원까지 빚을 질 수 있습니다.</p>
+  <p>능력치는 0에서 100 사이이고, 건강만 최저 6까지 떨어집니다. 80을 넘긴 능력치를 더 올리면 효과가 절반, 90을 넘기면 4분의 1로 줄어듭니다. 이미 높은 행복은 조금만 더 오른다는 뜻입니다.</p>
+
+  <h2 id="death">사망 확률표</h2>
+  <p>사망은 매년 한 번 굴립니다. 나이에 따른 기본 확률에 건강 상태를 곱해서 최종 확률을 냅니다.</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>나이</th><th class="num">기본 확률(1년)</th><th>대략</th></tr></thead>
+    <tbody>
+      <tr><td>1세 미만</td><td class="num">0.06%</td><td>1,700명 중 1명</td></tr>
+      <tr><td>1~14세</td><td class="num">0.007%</td><td>14,000명 중 1명</td></tr>
+      <tr><td>15~29세</td><td class="num">0.09%</td><td>1,100명 중 1명</td></tr>
+      <tr><td>30~44세</td><td class="num">0.17%</td><td>590명 중 1명</td></tr>
+      <tr><td>45~59세</td><td class="num">0.42%</td><td>240명 중 1명</td></tr>
+      <tr><td>60~69세</td><td class="num">0.8%</td><td>125명 중 1명</td></tr>
+      <tr><td>70~79세</td><td class="num">2.0%</td><td>50명 중 1명</td></tr>
+      <tr><td>80~89세</td><td class="num">5.8%</td><td>17명 중 1명</td></tr>
+      <tr><td>90~99세</td><td class="num">17%</td><td>6명 중 1명</td></tr>
+      <tr><td>100세</td><td class="num">100%</td><td>그해에 반드시 끝</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>최종 확률은 <b>기본 확률 × (0.35 + 1.7 × (100 − 건강) ÷ 100)</b>입니다. 여기에 행복이 22 미만이면 1.25배, 건강이 12 이하이면 1.7배가 더 붙습니다. 건강 100이면 계수가 0.35로 내려가고, 건강 0이면 2.05까지 올라갑니다.</p>
+  <div class="note">
+    <p><b>예시</b> — 35세 건강 80: 0.17% × 0.69 = 약 0.12%. 75세 건강 50: 2.0% × 1.2 = 2.4%. 90세 건강 30: 17% × 1.54 = 약 26%.</p>
+    <p>건강을 90 근처로 유지하면 80대까지 버틸 확률이 눈에 띄게 올라갑니다. 반대로 건강이 12 이하로 떨어지면 그 해가 마지막이 될 수 있습니다.</p>
+  </div>
+
+  <h2 id="events">사건 132개와 선택지 154개</h2>
+  <div class="grid">
+    <div class="stat"><b>132</b><span>전체 사건</span></div>
+    <div class="stat"><b>57</b><span>선택지가 있는 사건</span></div>
+    <div class="stat"><b>154</b><span>선택지 총 개수</span></div>
+    <div class="stat"><b>75</b><span>이야기만 있는 사건</span></div>
+    <div class="stat"><b>68</b><span>조건이 붙은 사건</span></div>
+    <div class="stat"><b>15</b><span>확률로 결과가 갈리는 사건</span></div>
+  </div>
+  <p>선택지가 있는 57개 사건은 대부분 2~4개 중 하나를 고릅니다. 2개짜리 21개, 3개짜리 32개, 4개짜리 4개입니다. 선택지마다 능력치 변화, 자산 변화, 직업 변경, 플래그(결혼·자녀·학력·군 경로·참전 등), 외형 변화가 따로 붙어 있습니다.</p>
+  <p>사건마다 뽑힐 가중치가 있고, 값은 1(생략 시)부터 80까지입니다. 흔한 일은 자주, 큰 사건은 드물게 나오도록 맞춰져 있습니다. 조건이 붙은 68개 사건은 성별·나이·직업·집안·이미 지나온 선택을 확인한 뒤에만 후보에 들어갑니다.</p>
+  <p>확률로 결과가 갈리는 15개 사건은 선택 자체는 같아도 결과가 다릅니다. 예를 들어 전시 참전을 고르면 16~26% 확률로 목숨을 잃고, 살아 돌아오면 훈장과 관계 상승을 얻습니다. 소원권은 이런 확률 분기를 미리 여러 번 굴려 가장 좋은 결과를 고릅니다.</p>
+
+  <h2 id="ending">엔딩 등급은 어떻게 매기나요</h2>
+  <p>죽으면 네 능력치와 자산으로 점수를 냅니다.</p>
+  <div class="note">
+    <p><b>점수 = 행복 × 1.4 + 관계 × 1.0 + 지식 × 0.4 + 건강 × 0.3 + 자산 보정</b></p>
+    <p>자산 보정은 1,500만 원당 1점이고, 최대 +22점(3억 3,000만 원)까지, 빚은 −20점까지 반영됩니다.</p>
+  </div>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>등급</th><th class="num">점수</th><th>표시 문구</th></tr></thead>
+    <tbody>
+      <tr><td>S</td><td class="num">258 이상</td><td>인생을 두 번 산 셈</td></tr>
+      <tr><td>A</td><td class="num">218 이상</td><td>잘 살았다</td></tr>
+      <tr><td>B</td><td class="num">182 이상</td><td>평범하게 잘 살았다</td></tr>
+      <tr><td>C</td><td class="num">145 이상</td><td>그럭저럭 살았다</td></tr>
+      <tr><td>D</td><td class="num">145 미만</td><td>힘들었지만 살았다</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>네 능력치가 모두 50이고 자산이 0이라면 70 + 50 + 20 + 15 = 155점으로 C입니다. 행복과 관계의 비중이 큰 만큼, 돈을 많이 벌어도 행복이 낮으면 등급이 잘 오르지 않습니다. 반대로 자산이 많아도 관계가 바닥이면 S는 멀어집니다.</p>
+  <p>한 줄 평은 조건 21개 중 걸리는 문장을 우선 쓰고, 아무것도 걸리지 않으면 기본 문장 8개 중 하나를 씁니다. 같은 등급이라도 어떤 삶을 살았느냐에 따라 문장이 달라집니다.</p>
+  <p>엔딩 화면에는 마지막 직업, 재산, 결혼, 자녀, 마지막 집, 태어난 곳, 쓴 소원권 수, 남은 소원권이 함께 나옵니다. 마지막 집은 게임 중에 정한 집이 있으면 그것을, 없으면 자산 4억 원 이상은 아파트, 5,000만 원 이상은 전세, 그 아래는 월세로 표시됩니다.</p>
+
+  <h2 id="eras">전성기와 인생 연대기</h2>
+  <p>인생은 일곱 구간으로 나뉘어 기록됩니다. 유년기(0~9세), 10대, 20대, 30대, 40대, 50대, 60대 이상입니다. 구간마다 가장 점수가 높았던 한 해를 골라 <b>전성기</b>로 보여 줍니다.</p>
+  <p>구간 점수는 <b>행복 × 1.35 + 관계 × 0.85 + 지식 × 0.3 + 건강 × 0.9 + 자산 보정</b>으로 계산합니다. 엔딩 등급보다 건강의 비중이 큰 것이 특징입니다. 그래서 20대에 돈을 많이 번 해보다, 건강과 행복이 함께 높았던 해가 전성기로 남기도 합니다.</p>
+  <p>구간 카드는 초상과 그해의 한 줄 요약을 담아 600×820 포토카드(PNG)로 저장할 수 있습니다. 늙은 얼굴과 젊은 얼굴이 나란히 놓이면 같은 사람의 다른 시절이 한눈에 보입니다.</p>
+
+  <h2 id="others">같은 날 태어난 다른 인생</h2>
+  <p>한 판이 끝나면 같은 날 태어난 네 사람의 결말이 함께 나옵니다. 이들은 무작위로 만들어지는 것이 아니라 처음부터 정해진 네 개의 인생입니다.</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>이름</th><th>태어난 곳</th><th>직업</th><th class="num">향년</th></tr></thead>
+    <tbody>
+      <tr><td>도현 / 서아</td><td>서울 강남</td><td>아버지 회사 이사 집안에서 자람</td><td class="num">84~92세</td></tr>
+      <tr><td>김하린</td><td>전북 김제</td><td>통역사 (다문화 가정)</td><td class="num">66~77세</td></tr>
+      <tr><td>박지후</td><td>경기 수원</td><td>자립생활센터 활동가</td><td class="num">56~70세</td></tr>
+      <tr><td>아르준</td><td>인도 뭄바이</td><td>콜센터 상담원</td><td class="num">58~82세</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>이 네 사람은 나이 구간에 따라 여섯 장면을 보여 줍니다. 0~12세, 13~19세, 20대, 30~49세, 50~69세, 70세 이상입니다. 내가 죽은 나이와 비교해 “당신이 43세에 죽은 뒤, 이 사람은 23년을 더 살았다”처럼 남은 시간을 문장으로 붙여 줍니다.</p>
+  <p>이 기능의 의미는 경쟁이 아니라 나란히 두기입니다. 출생은 내가 고를 수 없었고, 네 사람도 마찬가지였습니다. 같은 날 태어났는데 다른 병실, 다른 나라에서 다른 조건으로 시작한 삶을 나란히 놓으면, 내 판에서 내가 고른 것만 남습니다.</p>
+
+  <h2 id="wish">소원권의 계산</h2>
+  <p>소원권을 켜고 선택하면 결과 계산이 두 가지로 바뀝니다.</p>
+  <ul>
+    <li><b>효과 반전</b> — 그 선택의 음수 효과와 자산 감소가 플러스로 뒤집힙니다. 0인 항목은 1이 되고, 원래 플러스만 있던 선택은 행복 +2, 건강 +1이 더 붙습니다.</li>
+    <li><b>확률 분기 재추첨</b> — 결과가 확률로 갈리는 선택은 내부적으로 24번 굴려 가장 좋은 상태를 고릅니다. 사망이나 수감 같은 결과는 크게 감점되므로 사실상 피하게 됩니다.</li>
+  </ul>
+  <p>재추첨 점수는 건강 + 행복 × 1.6 + 지식 × 0.5 + 관계 × 0.8 + 자산 보정 + 연봉 보정으로 매기고, 사망은 −10,000점, 수감은 −900점을 줍니다. 그래서 소원권을 켠 선택은 “그럭저럭 좋은 쪽”이 아니라 “가장 좋은 쪽”으로 붙습니다.</p>
+  <p>소원권은 처음 방문에 1장, 공유할 때마다 1장씩 하루 3장까지 모입니다. 엔딩 화면에 몇 장을 썼는지 남기 때문에, 소원권 없이 받은 등급과 섞이지 않습니다.</p>
+
+  <div class="btnrow">
+    <a class="btn" href="./">한 판 해 보기</a>
+    <a class="btn ghost" href="./guide.html">플레이 가이드로</a>
+  </div>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <nav class="foot-links" aria-label="바닥글 메뉴">
+      <a href="./">게임하기</a>
+      <a href="./guide.html">플레이 가이드</a>
+      <a href="./mechanics.html">구조 해설</a>
+      <a href="./updates.html">업데이트</a>
+      <a href="./about.html">소개</a>
+      <a href="./privacy.html">개인정보처리방침</a>
+      <a href="./index.html?fb=1">오류 제보 / 문의</a>
+    </nav>
+    <p class="foot-meta">인생 한 판 · 한국 인생 시뮬레이터 · 한 판 5~10분 · 15세 이용가<br>실제 인물·단체와 무관한 가상 이야기입니다.</p>
+  </div>
+</footer>
+</body>
+</html>
