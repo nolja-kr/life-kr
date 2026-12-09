@@ -3026,9 +3026,8 @@ function renderRanking(items, total){
   rankNote('종합 점수 = 행복×1.4 + 관계 + 지식×0.4 + 건강×0.3 + 재산 보정 + 수명×0.8 + 히든 루트. 같은 닉네임은 가장 높은 기록 하나만 남습니다.');
 }
 function rankRow(it){
-  var medal = ['🥇','🥈','🥉'];
   var row = rankNode('div', 'rank-row' + (it.rank <= 3 ? ' top' : ''));
-  var no = rankNode('span', 'rank-no', it.rank <= 3 ? medal[it.rank - 1] : it.rank + '위');
+  var no = rankNode('span', 'rank-no', it.rank + '위');
   var mid = rankNode('div', 'rank-mid');
   mid.appendChild(rankNode('p', 'rank-nick', it.nickname));
   mid.appendChild(rankNode('p', 'rank-sub', '향년 ' + it.age + '세 · ' + it.grade + '등급'));
